@@ -14,7 +14,7 @@ export default function SignupPage() {
     <PageShell>
       <PageHeader eyebrow="Lumi Lane membership" title="Sign Up">
         <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed text-cocoa/75">
-          Online registration is coming soon.
+          Create an account to keep your Coffee Club card and order history in one place.
         </p>
       </PageHeader>
       <AccountForm mode="signup" />

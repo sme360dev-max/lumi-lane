@@ -3,7 +3,9 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ButtonLink, buttonClass } from '@/components/ui/Button';
+import type { OrderSummary } from '@/features/account/api';
 import { formatAUD } from './cartData';
+import { CheckoutForm } from './CheckoutForm';
 import { useCart } from './CartProvider';
 import { QuantityControl } from './QuantityControl';
 import styles from './CartDrawer.module.css';
@@ -12,7 +14,10 @@ const focus =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember';
 
 export function CartDrawer() {
-  const { lines, count, subtotal, change, remove } = useCart();
+  const { lines, count, subtotal, change, remove, clear } = useCart();
+  const [placed, setPlaced] = useState<OrderSummary | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const [requestId, setRequestId] = useState('');
   const pathname = usePathname();
   const [reviewing, setReviewing] = useState(false);
   const atCheckout = reviewing && lines.length > 0;
@@ -42,6 +47,7 @@ export function CartDrawer() {
   const close = () => dialog.current?.close();
   const restore = () => {
     setReviewing(false);
+    setPlaced(null);
     unlock.current?.();
     unlock.current = null;
     trigger.current?.focus({ preventScroll: true });
@@ -50,13 +56,16 @@ export function CartDrawer() {
   useEffect(() => () => unlock.current?.(), []);
 
   const changeStep = (next: boolean) => {
+    if (next) setRequestId(crypto.randomUUID()); // one id per checkout, so a retry never doubles the order
     setReviewing(next);
     heading.current?.focus();
   };
 
   const wrapFocus = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.key !== 'Tab') return;
-    const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]');
+    const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], input, select, textarea',
+    );
     const first = controls[0];
     const last = controls[controls.length - 1];
     if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
@@ -119,7 +128,7 @@ export function CartDrawer() {
                 id="shopping-bag-heading"
                 className="font-serif text-3xl font-black tracking-tight"
               >
-                {atCheckout ? 'Checkout' : 'Shopping bag'}
+                {placed ? 'Order placed' : atCheckout ? 'Checkout' : 'Shopping bag'}
               </h2>
               <p aria-live="polite" className="mt-2 text-sm text-cocoa/75">
                 {itemCount}
@@ -137,7 +146,26 @@ export function CartDrawer() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 sm:px-8">
-            {lines.length === 0 ? (
+            {placed ? (
+              <div className="py-10" role="status">
+                <p className="font-serif text-2xl">Thank you. Order {placed.number} is in.</p>
+                <p className="mt-3 text-sm leading-relaxed text-cocoa/75">
+                  Pick it up {placed.pickupLabel}. Pay {formatAUD(placed.totalCents)} at the counter when you collect. A
+                  confirmation has gone to the team; call us if anything changes.
+                </p>
+                <ul className="mt-6 divide-y divide-cocoa/15 text-sm">
+                  {placed.lines.map((line, i) => (
+                    <li key={i} className="flex justify-between gap-3 py-2">
+                      <span>
+                        {line.quantity} × {line.name}
+                        {line.variant ? ` (${line.variant})` : ''}
+                      </span>
+                      <span className="tabular-nums">{formatAUD(line.lineCents)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : lines.length === 0 ? (
               <div className="py-10">
                 <p className="font-serif text-xl">Your bag is empty.</p>
                 <p className="mt-2 text-sm text-cocoa/75">Add something from the menu to start your order summary.</p>
@@ -185,6 +213,19 @@ export function CartDrawer() {
                 })}
               </ul>
             )}
+            {atCheckout && !placed && (
+              <CheckoutForm
+                lines={lines}
+                requestId={requestId}
+                onBusy={setPlacing}
+                onPlaced={(order) => {
+                  setPlaced(order);
+                  setReviewing(false);
+                  clear();
+                  heading.current?.focus();
+                }}
+              />
+            )}
           </div>
 
           <div className="shrink-0 space-y-4 border-t border-cocoa/15 px-6 pb-6 pt-5 sm:px-8">
@@ -204,13 +245,16 @@ export function CartDrawer() {
                     <h3 id="checkout-payment-heading" className="font-serif text-lg font-medium">
                       Payment
                     </h3>
-                    <p className="text-sm leading-relaxed text-cocoa/75">Online payment is currently unavailable.</p>
+                    <p className="text-sm leading-relaxed text-cocoa/75">
+                      Pay at the counter when you collect. Online card payment is coming soon.
+                    </p>
                     <button
-                      type="button"
-                      disabled
-                      className={buttonClass({ size: 'sm', className: 'w-full cursor-not-allowed opacity-50' })}
+                      type="submit"
+                      form="checkout-form"
+                      aria-disabled={placing}
+                      className={buttonClass({ size: 'sm', className: `w-full ${placing ? 'opacity-60' : ''}` })}
                     >
-                      Pay {formatAUD(subtotal)} AUD
+                      {placing ? 'Placing order…' : `Place order · ${formatAUD(subtotal)}`}
                     </button>
                   </section>
                 ) : (
@@ -224,7 +268,11 @@ export function CartDrawer() {
                 )}
               </>
             )}
-            {atCheckout ? (
+            {placed ? (
+              <button type="button" className={buttonClass({ size: 'sm', className: 'w-full' })} onClick={close}>
+                Done
+              </button>
+            ) : atCheckout ? (
               <button
                 type="button"
                 className={buttonClass({ variant: 'outline', size: 'sm' })}

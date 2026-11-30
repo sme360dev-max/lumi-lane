@@ -14,7 +14,7 @@ export default function LoginPage() {
     <PageShell>
       <PageHeader eyebrow="Lumi Lane membership" title="Login">
         <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed text-cocoa/75">
-          Online member access is coming soon.
+          Log in to see your Coffee Club card and pickup orders.
         </p>
       </PageHeader>
       <AccountForm mode="login" />

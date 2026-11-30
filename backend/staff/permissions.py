@@ -22,12 +22,18 @@ AREAS = (
         ("menu", "priceoption", "Açai price table", "Size and service prices shared by all açai bowls."),
         ("menu", "menucategory", "Menu tabs", "Brunch, Açai, Coffee & Drinks, Bar."),
     )),
+    ("Orders", (
+        ("orders", "order", "Pickup orders", "Orders placed from the website's shopping bag."),
+    )),
+    ("Coffee Club", (
+        ("loyalty", "clubmember", "Members & stamps", "Coffee Club cards: add stamps and use rewards."),
+        ("accounts", "customer", "Customer accounts", "Guests' website logins: look up, block or sign out."),
+    )),
     ("Website", (
         ("content", "sitetext", "Page text", "Headlines, intros and venue details shown on the website."),
         ("content", "newspost", "News & stories", "Posts on the News page: new dishes, events, offers, press."),
         ("content", "loyaltyprogram", "Loyalty programme", "How many stamps fill a card and what the reward is."),
         ("content", "loyaltymilestone", "Loyalty bonus rewards", "Smaller treats part-way along the stamp card."),
-        ("loyalty", "clubmember", "Coffee Club members", "People who signed up for a Coffee Club card on the website."),
     )),
     ("Team", (
         ("auth", "user", "Staff accounts", "Who can sign in to this admin."),

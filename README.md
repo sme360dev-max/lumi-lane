@@ -44,6 +44,12 @@ A new database gets the original menu from the `menu.0002_seed_menu` migration (
 
 The existing **Manager** and **Menu editor** roles get full access to the Website area, **Front of house** and **View only** can view it.
 
+## Customer accounts, Coffee Club cards and pickup orders
+
+- **Accounts** (`/signup/`, `/login/`, `/account/`): `POST /api/account/register/`, `/login/`, `/logout/` and `GET|POST /api/account/me/`. The website and API are on different domains, so a sign-in is a random token kept in the browser and sent as `Authorization: Bearer …` (only its SHA-256 hash is stored; it lasts 60 days from last use). Passwords use Django's hasher and password rules; logins are rate-limited. Staff see guests under **Admin → Coffee Club → Customer accounts** (look up, block, sign out everywhere).
+- **Coffee Club cards** (`/loyalty/`): `POST /api/loyalty/register/` creates a card (number `LL` + 10 hex digits, shown as a barcode); `POST /api/loyalty/card/` refreshes its stamps on that device; a signed-in guest's card follows their account. At the counter, staff scan or type the card number into **Admin → Coffee Club → Members & stamps** search, which opens the card, then press **Add a stamp** or **Use reward**. The number of stamps per card and the reward come from **Loyalty programme**; every stamp and reward is logged with the staff member.
+- **Pickup orders** (shopping bag → Checkout): `POST /api/orders/` with the bag lines, contact details and a pickup time (Mon–Sat 7:00–15:45, Sun 8:00–15:45, at least 20 minutes ahead, up to 14 days). Prices are always recalculated from the menu on the server. Payment is at the counter; the venue gets an email like a table request, and staff move orders through **New → Preparing → Ready → Collected** in **Admin → Bookings → Pickup orders**. Online card payment is not connected yet.
+
 ## Local development
 
 Requirements: Node.js 20.19+ and Python 3.12.

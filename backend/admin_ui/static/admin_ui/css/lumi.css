@@ -125,7 +125,7 @@
 
 @media (min-width: 1180px) {
     .hv-dash .hv-stats {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }
 
@@ -1001,4 +1001,39 @@
 
 .hv-admin #changelist-form.is-dirty .paginator:has(input[name="_save"]) {
     box-shadow: inset 0 0 0 1.5px var(--hv-accent), var(--hv-shadow);
+}
+
+/* Coffee Club card at the counter: filled stamps in cream. */
+.hv-admin ol.hv-stamps li.is-filled {
+    border-style: solid;
+    border-color: #dacdb5;
+    background: #dacdb5;
+    color: #2c342a;
+}
+
+.change-form .hv-stampcard {
+    margin: 0 0 1rem;
+}
+
+/* Pickup order: the items as a small receipt. */
+.hv-admin table.hv-order-lines {
+    width: 100%;
+    max-width: 32rem;
+    border-collapse: collapse;
+}
+
+.hv-admin table.hv-order-lines td {
+    padding: 0.45rem 0.5rem 0.45rem 0;
+    border-bottom: 1px solid var(--hv-line);
+    vertical-align: top;
+}
+
+.hv-admin table.hv-order-lines td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.hv-admin table.hv-order-lines tfoot td {
+    border-bottom: none;
+    font-weight: 700;
 }

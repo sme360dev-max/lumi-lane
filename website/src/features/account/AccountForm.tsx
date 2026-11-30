@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { ApiError, api, signIn, type Account } from './api';
 import { buttonClass } from '@/components/ui/Button';
 import { EMPTY_ACCOUNT, validateAccount } from './accountValidation';
 import type { AccountErrors, AccountField, AccountMode } from './accountValidation';
@@ -21,11 +23,14 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
   const [values, setValues] = useState(EMPTY_ACCOUNT);
   const [errors, setErrors] = useState<AccountErrors>({});
   const [visible, setVisible] = useState({ password: false, confirmation: false });
-  const [unavailable, setUnavailable] = useState(false);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
   const fields: AccountField[] = signup ? ['name', 'email', 'password', 'confirmation'] : ['email', 'password'];
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     const found = validateAccount(mode, values);
     setErrors(found);
     const first = fields.find((field) => found[field]);
@@ -33,9 +38,29 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
       document.getElementById(`${mode}-${first}`)?.focus();
       return;
     }
-    setUnavailable(true);
-    setValues((previous) => ({ ...previous, password: '', confirmation: '' }));
-    setVisible({ password: false, confirmation: false });
+    setBusy(true);
+    setMessage(signup ? 'Creating your account…' : 'Logging in…');
+    try {
+      const body = signup
+        ? { name: values.name.trim(), email: values.email.trim(), password: values.password }
+        : { email: values.email.trim(), password: values.password };
+      const data = await api<{ token: string } & Account>(`/api/account/${signup ? 'register' : 'login'}/`, { body });
+      signIn(data);
+      setMessage(signup ? 'Account created.' : 'Logged in.');
+      router.push('/account/');
+    } catch (error) {
+      const apiError = error instanceof ApiError ? error : new ApiError('Something went wrong. Please try again.', 0);
+      const fieldErrors: AccountErrors = {};
+      for (const field of fields) if (apiError.fields[field]) fieldErrors[field] = apiError.fields[field];
+      setErrors(fieldErrors);
+      setMessage(apiError.message);
+      setValues((previous) => ({ ...previous, password: '', confirmation: '' }));
+      setVisible({ password: false, confirmation: false });
+      const firstError = fields.find((field) => fieldErrors[field]);
+      if (firstError) document.getElementById(`${mode}-${firstError}`)?.focus();
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -79,7 +104,7 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
                   const value = event.target.value;
                   setValues((previous) => ({ ...previous, [field]: value }));
                   if (error) setErrors((previous) => ({ ...previous, [field]: undefined }));
-                  if (unavailable) setUnavailable(false);
+                  if (message && !busy) setMessage('');
                 }}
                 className={`w-full appearance-none border-b bg-transparent pb-2.5 pt-3 text-[17px] text-cocoa transition-colors duration-200 focus:border-ember focus:outline-none focus-visible:ring-1 focus-visible:ring-ember ${error ? 'border-ember' : 'border-cocoa/30'} ${password ? 'pr-16' : ''}`}
               />
@@ -105,11 +130,11 @@ export function AccountForm({ mode }: { mode: AccountMode }) {
       })}
 
       <div className="pt-3 text-center">
-        <button className={buttonClass()} type="submit">
+        <button className={buttonClass({ className: busy ? 'opacity-60' : '' })} type="submit" aria-disabled={busy}>
           {signup ? 'Create Account' : 'Login'}
         </button>
-        <p role="status" className={unavailable ? 'mt-4 text-sm leading-relaxed text-cocoa' : 'sr-only'}>
-          {unavailable && (signup ? 'Account creation is currently unavailable.' : 'Login is currently unavailable.')}
+        <p role="status" className={message ? 'mt-4 text-sm leading-relaxed text-cocoa' : 'sr-only'}>
+          {message}
         </p>
         <p className="mt-5 text-sm text-cocoa/75">
           {signup ? 'Already a member?' : 'New to Lumi Lane?'}{' '}

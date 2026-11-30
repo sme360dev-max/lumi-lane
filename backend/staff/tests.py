@@ -15,6 +15,7 @@ class RoleTests(TestCase):
         self.assertEqual(codes, {
             "view_bookingrequest", "add_bookingrequest", "change_bookingrequest", "view_menuitem",
             "view_sitetext", "view_newspost", "view_loyaltyprogram", "view_loyaltymilestone",
+            "view_order", "change_order", "view_clubmember", "add_clubmember", "change_clubmember", "view_customer",
         })
 
     def test_existing_role_is_not_overwritten(self):
@@ -40,7 +41,7 @@ class PermissionNameTests(TestCase):
 
     def test_every_admin_model_is_covered(self):
         # 7 models x view/add/change/delete
-        self.assertEqual(managed_permissions().count(), 48)
+        self.assertEqual(managed_permissions().count(), 56)
 
 
 class StaffAdminTests(TestCase):

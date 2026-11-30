@@ -30,9 +30,11 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "bookings",
-    "loyalty",
     "menu",
     "content",
+    "accounts",
+    "loyalty",
+    "orders",
     "staff",  # last: fills preset roles once every app's permissions exist
 ]
 

@@ -54,6 +54,7 @@ interface CartContextValue {
   subtotal: number;
   change: (key: string, delta: -1 | 1) => void;
   remove: (key: string) => void;
+  clear: () => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -80,9 +81,10 @@ export function CartProvider({ initialMenu, children }: { initialMenu: MenuCateg
 
   const change = (key: string, delta: -1 | 1) => store.update((current) => changeQuantity(current, key, delta));
   const remove = (key: string) => store.update((current) => removeQuantity(current, key));
+  const clear = () => store.update(() => EMPTY);
 
   return (
-    <CartContext.Provider value={{ ...catalog, quantities, lines, ...totals, replaceMenu, change, remove }}>
+    <CartContext.Provider value={{ ...catalog, quantities, lines, ...totals, replaceMenu, change, remove, clear }}>
       {children}
     </CartContext.Provider>
   );

@@ -98,10 +98,17 @@ def booking_dashboard_counts():
                 notification_status=BookingRequest.NotificationStatus.FAILED
             ).count(),
             "sold_out": MenuItem.objects.filter(is_available=False).count(),
+            "new_orders": _new_orders(),
             "upcoming": list(active.filter(date__gte=today).order_by("date", "time")[:6]),
         }
     except Exception:
-        return {"new": 0, "today": 0, "email_issues": 0, "sold_out": 0, "upcoming": []}
+        return {"new": 0, "today": 0, "email_issues": 0, "sold_out": 0, "new_orders": 0, "upcoming": []}
+
+
+def _new_orders():
+    from orders.models import Order
+
+    return Order.objects.filter(status=Order.Status.NEW).count()
 
 
 @register.simple_tag

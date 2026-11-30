@@ -12,6 +12,12 @@ from .permissions import managed_permissions, split
 ALL = ("view", "add", "change", "delete")
 MENU = ("menuitem", "menusection", "priceoption", "menucategory")
 WEBSITE = ("sitetext", "newspost", "loyaltyprogram", "loyaltymilestone")
+# Counter work: orders, stamping Coffee Club cards and looking up customers.
+COUNTER = {
+    ("orders", "order"): ("view", "change"),
+    ("loyalty", "clubmember"): ("view", "add", "change"),
+    ("accounts", "customer"): ("view",),
+}
 
 # name -> (description, {(app, model): actions})
 ROLES = {
@@ -21,16 +27,20 @@ ROLES = {
             ("bookings", "bookingrequest"): ALL,
             **{("menu", m): ALL for m in MENU},
             **{("content", m): ALL for m in WEBSITE},
+            ("orders", "order"): ("view", "change", "delete"),
+            ("loyalty", "clubmember"): ALL,
+            ("accounts", "customer"): ("view", "change"),
             ("auth", "user"): ("view", "add", "change"),
             ("auth", "group"): ("view",),
         },
     ),
     "Front of house": (
-        "Handles table requests: confirms, updates and adds phone bookings. Can look up the menu.",
+        "Handles table requests and pickup orders, stamps Coffee Club cards, and can look up the menu.",
         {
             ("bookings", "bookingrequest"): ("view", "add", "change"),
             ("menu", "menuitem"): ("view",),
             **{("content", m): ("view",) for m in WEBSITE},
+            **COUNTER,
         },
     ),
     "Menu editor": (

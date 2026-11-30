@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useSession } from '@/features/account/api';
 import { CartDrawer } from '@/features/cart/CartDrawer';
 
 type Tone = 'top' | 'solid';
@@ -14,6 +15,7 @@ const signUpLink = `${accountLink} underline decoration-ember decoration-[1.5px]
 /** Fixed header. Transparent at the very top of the page, a solid cream bar with a hairline once the page scrolls. */
 export function SiteHeader() {
   const [tone, setTone] = useState<Tone>('top');
+  const session = useSession();
 
   useEffect(() => {
     let frame = 0;
@@ -35,7 +37,10 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header data-tone={tone} className="group fixed inset-x-0 top-0 z-40 pb-6 pl-[3.75rem] pr-[7.6rem] pt-6 text-center min-[400px]:px-6 lg:px-10">
+    <header
+      data-tone={tone}
+      className="group fixed inset-x-0 top-0 z-40 pb-6 pl-[3.75rem] pr-[7.6rem] pt-6 text-center min-[400px]:px-6 lg:px-10"
+    >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 border-b border-cocoa/10 bg-shell opacity-0 transition-opacity duration-300 ease-lumi group-data-[tone=solid]:opacity-100 motion-reduce:transition-none"
@@ -52,15 +57,23 @@ export function SiteHeader() {
         aria-label="Account"
         className="absolute right-4 top-4 flex flex-row items-center gap-x-1.5 sm:gap-x-4 lg:right-9"
       >
-        <Link href="/login/" className={accountLink}>
-          Login
-        </Link>
-        <span aria-hidden="true" className="text-[13px] leading-none text-cocoa/40 sm:hidden">
-          ·
-        </span>
-        <Link href="/signup/" className={signUpLink}>
-          Sign Up
-        </Link>
+        {session ? (
+          <Link href="/account/" className={signUpLink}>
+            My account
+          </Link>
+        ) : (
+          <>
+            <Link href="/login/" className={accountLink}>
+              Login
+            </Link>
+            <span aria-hidden="true" className="text-[13px] leading-none text-cocoa/40 sm:hidden">
+              ·
+            </span>
+            <Link href="/signup/" className={signUpLink}>
+              Sign Up
+            </Link>
+          </>
+        )}
       </nav>
     </header>
   );

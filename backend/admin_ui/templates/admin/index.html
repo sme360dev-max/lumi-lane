@@ -45,8 +45,13 @@
       <p class="hv-stat-value">{{ counts.email_issues }}</p>
       <p class="hv-stat-note">Notifications to retry</p>
     </article>
+    <article class="hv-stat{% if counts.new_orders %} hv-stat-alert{% endif %}">
+      <p class="hv-stat-label">{% icon 'bowl' %}Pickup orders</p>
+      <p class="hv-stat-value">{{ counts.new_orders }}</p>
+      <p class="hv-stat-note">{% if perms.orders.view_order %}<a href="{% url 'admin:orders_order_changelist' %}?status__exact=new">New, not started yet</a>{% else %}New, not started yet{% endif %}</p>
+    </article>
     <article class="hv-stat">
-      <p class="hv-stat-label">{% icon 'bowl' %}Sold out</p>
+      <p class="hv-stat-label">{% icon 'tag' %}Sold out</p>
       <p class="hv-stat-value">{{ counts.sold_out }}</p>
       <p class="hv-stat-note">Menu items hidden from the website</p>
     </article>
@@ -81,6 +86,9 @@
       <ul class="hv-shortcuts">
         {% if perms.bookings.add_bookingrequest %}
           <li><a href="{% url 'admin:bookings_bookingrequest_add' %}">{% icon 'plus' %}<span><strong>Add a phone booking</strong><small>Record a reservation taken by phone</small></span></a></li>
+        {% endif %}
+        {% if perms.loyalty.change_clubmember %}
+          <li><a href="{% url 'admin:loyalty_clubmember_changelist' %}">{% icon 'star' %}<span><strong>Stamp a Coffee Club card</strong><small>Scan or type the card number</small></span></a></li>
         {% endif %}
         {% if perms.menu.change_menuitem %}
           <li><a href="{% url 'admin:menu_menuitem_changelist' %}">{% icon 'tag' %}<span><strong>Change prices</strong><small>Edit prices or mark items sold out</small></span></a></li>

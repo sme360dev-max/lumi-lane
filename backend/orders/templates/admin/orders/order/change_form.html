@@ -1,0 +1,29 @@
+{% extends "admin/change_form.html" %}
+{% load admin_ui %}
+{% comment %}
+  A pickup order: who, when and how much, with one row of buttons to move it along.
+{% endcomment %}
+
+{% block content_title %}
+  {% if original %}
+    <h1>Order {{ original.number }} · {{ original.name }}</h1>
+    <h2>Pickup {{ original.pickup_at|date:"l j F" }} at {{ original.pickup_at|time:"g:i A" }} · {{ original.total }} to pay at the counter</h2>
+  {% else %}
+    <h1>{{ title }}</h1>
+  {% endif %}
+{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
+{% block form_top %}
+  {% if original and has_change_permission %}
+    <div class="hv-status-bar" role="group" aria-label="Order status">
+      <p>Status
+        <span class="hv-chip {{ status_chip }}">{{ original.get_status_display }}</span>
+        {% if original.phone %}<a href="tel:{{ original.phone }}">{% icon 'smartphone' %}{{ original.phone }}</a>{% endif %}
+      </p>
+      {% for value, label, css in status_buttons %}
+        <button type="submit" name="_status" value="{{ value }}" class="{{ css }}"{% if original.status == value %} disabled{% endif %}>{{ label }}</button>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

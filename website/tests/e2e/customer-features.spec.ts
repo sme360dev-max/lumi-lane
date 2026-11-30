@@ -5,6 +5,12 @@ const bag = (page: Page) => page.getByRole('button', { name: /^Shopping bag,/ })
 const drawer = (page: Page) => page.getByRole('dialog', { name: 'Shopping bag' });
 const item = (page: Page, id: string) => page.locator(`[data-item-id="${id}"]`);
 const subtotal = (page: Page) => drawer(page).getByLabel('Subtotal in Australian dollars');
+const cors = { 'access-control-allow-origin': '*' };
+const ACCOUNT = {
+  customer: { name: 'Sam Lee', email: 'sam@example.com', phone: '' },
+  card: null,
+  orders: [],
+};
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/menu/', (route) => route.fulfill({ json: { categories: MENU } }));
@@ -15,10 +21,9 @@ test('loyalty and header account access work without nav overlap', async ({ page
   const nav = page.getByRole('navigation', { name: 'Primary' });
   await nav.getByRole('link', { name: 'Loyalty' }).click();
   await expect(page).toHaveURL(/\/loyalty\/$/);
-  await expect(page.getByRole('heading', { level: 1, name: "Eight coffees. The next one's on us." })).toBeVisible();
-  await expect(page.getByText('A proposed programme, shown as a demo', { exact: false })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lumi Lane Coffee Club' })).toBeVisible();
   for (const link of ['Login', 'Sign Up']) {
-    await expect(page.getByRole('main').getByRole('link', { name: link })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Account' }).getByRole('link', { name: link })).toBeVisible();
   }
   const overlap = await page.evaluate(() => {
     const overlaps = (elements: Element[]) =>
@@ -51,7 +56,10 @@ test('loyalty and header account access work without nav overlap', async ({ page
   await expect(page).toHaveURL(/\/signup\/$/);
 });
 
-test('login validates, toggles password visibility and remains offline', async ({ page }) => {
+test('login validates, toggles password visibility and reports a wrong password', async ({ page }) => {
+  await page.route('**/api/account/login/', (route) =>
+    route.fulfill({ status: 400, json: { error: 'That email and password do not match an account.' }, headers: cors }),
+  );
   await page.goto('/login/');
   const main = page.getByRole('main');
   const email = main.getByLabel('Email', { exact: true });
@@ -68,13 +76,18 @@ test('login validates, toggles password visibility and remains offline', async (
   await main.getByRole('button', { name: 'Hide password', exact: true }).click();
   await expect(password).toHaveAttribute('type', 'password');
   await login.click();
-  await expect(main.getByRole('status')).toHaveText('Login is currently unavailable.');
+  await expect(main.getByRole('status')).toHaveText('That email and password do not match an account.');
   await expect(password).toHaveValue('');
   await main.getByRole('link', { name: 'Sign Up' }).click();
   await expect(page).toHaveURL(/\/signup\/$/);
 });
 
-test('sign up validates name and matching passwords without creating an account', async ({ page }) => {
+test('sign up validates, creates the account and opens My account', async ({ page }) => {
+  await page.route('**/api/account/register/', (route) =>
+    route.fulfill({ status: 201, json: { token: 'test-token', ...ACCOUNT }, headers: cors }),
+  );
+  await page.route('**/api/account/me/', (route) => route.fulfill({ json: ACCOUNT, headers: cors }));
+  await page.route('**/api/account/logout/', (route) => route.fulfill({ json: {}, headers: cors }));
   await page.goto('/signup/');
   const main = page.getByRole('main');
   const name = main.getByLabel('Full name', { exact: true });
@@ -94,10 +107,14 @@ test('sign up validates name and matching passwords without creating an account'
   await expect(confirmation).toHaveAttribute('type', 'text');
   await confirmation.fill('local-preview');
   await create.click();
-  await expect(main.getByRole('status')).toHaveText('Account creation is currently unavailable.');
-  await expect(confirmation).toHaveValue('');
-  await main.getByRole('link', { name: 'Login' }).click();
-  await expect(page).toHaveURL(/\/login\/$/);
+  await expect(page).toHaveURL(/\/account\/$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Hello, Sam.' })).toBeVisible();
+  await expect(page.getByText('a Coffee Club card yet', { exact: false })).toBeVisible();
+  const account = page.getByRole('navigation', { name: 'Account' });
+  await expect(account.getByRole('link', { name: 'My account' })).toBeVisible();
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(account.getByRole('link', { name: 'Login' })).toBeVisible();
 });
 
 test('cart and menu synchronize and persist through navigation and reload', async ({ page }) => {
@@ -116,8 +133,8 @@ test('cart and menu synchronize and persist through navigation and reload', asyn
   await drawer(page).getByRole('button', { name: 'Checkout', exact: true }).click();
   const checkout = page.getByRole('dialog', { name: 'Checkout' });
   await expect(checkout.getByRole('heading', { name: 'Checkout' })).toBeFocused();
-  await expect(checkout.getByRole('button', { name: /^Pay .* AUD$/ })).toBeDisabled();
-  await expect(checkout.getByText('Online payment is currently unavailable.')).toBeVisible();
+  await expect(checkout.getByRole('button', { name: 'Place order · $25.90' })).toBeVisible();
+  await expect(checkout.getByText('Pay at the counter when you collect.', { exact: false })).toBeVisible();
   await checkout.getByRole('button', { name: 'Back to bag' }).click();
   await drawer(page).getByRole('button', { name: 'Continue Shopping' }).click();
   await expect(breakfast.getByLabel('Lumi Breakfast quantity')).toHaveText('1');
@@ -216,4 +233,43 @@ test('homepage hero continues to animate', async ({ page }) => {
   await expect.poll(() => dish.evaluate((image) => image.style.transform)).not.toBe('');
   const before = await dish.evaluate((image) => image.style.transform);
   await expect.poll(() => dish.evaluate((image) => image.style.transform)).not.toBe(before);
+});
+
+test('checkout places a pickup order and empties the bag', async ({ page }) => {
+  let sent: { lines?: { key: string; quantity: number }[]; pickupAt?: string } = {};
+  await page.route('**/api/orders/', async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill({
+      status: 201,
+      headers: cors,
+      json: {
+        order: {
+          number: '#1001',
+          status: 'new',
+          statusLabel: 'New',
+          pickupAt: '2026-12-01T10:00:00+10:30',
+          pickupLabel: 'Tuesday 1 December, 10:00 AM',
+          totalCents: 2590,
+          lines: [{ name: 'Lumi Breakfast', variant: '', quantity: 1, lineCents: 2590 }],
+        },
+      },
+    });
+  });
+  await page.goto('/menu/');
+  await item(page, 'brunch-lumi-breakfast').getByRole('button', { name: 'Add Lumi Breakfast' }).click();
+  await bag(page).click();
+  await drawer(page).getByRole('button', { name: 'Checkout', exact: true }).click();
+  const checkout = page.getByRole('dialog', { name: 'Checkout' });
+  await checkout.getByRole('button', { name: 'Place order · $25.90' }).click();
+  await expect(checkout.getByLabel('Name')).toHaveAccessibleDescription('Please tell us your name.');
+  await checkout.getByLabel('Name').fill('Sam Lee');
+  await checkout.getByLabel('Email').fill('sam@example.com');
+  await checkout.getByLabel('Phone').fill('0412 345 678');
+  await checkout.getByRole('button', { name: 'Place order · $25.90' }).click();
+  const done = page.getByRole('dialog', { name: 'Order placed' });
+  await expect(done.getByText('Thank you. Order #1001 is in.')).toBeVisible();
+  expect(sent.lines).toEqual([{ key: JSON.stringify(['brunch-lumi-breakfast', 'standard']), quantity: 1 }]);
+  expect(sent.pickupAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+  await done.getByRole('button', { name: 'Done' }).click();
+  await expect(bag(page)).toHaveAccessibleName('Shopping bag, 0 items');
 });

@@ -1,0 +1,49 @@
+{% extends "admin/change_form.html" %}
+{% load admin_ui %}
+{% comment %}
+  A Coffee Club card at the counter: the card as the guest sees it, and one button to stamp it
+  or use a ready reward. The buttons post on their own; the form below edits the guest's details.
+{% endcomment %}
+
+{% block content_title %}
+  {% if original %}
+    <h1>{{ original.name }}</h1>
+    <h2>Card {{ original.code }}{% if original.customer %} · has a website account{% endif %}</h2>
+  {% else %}
+    <h1>{{ title }}</h1>
+  {% endif %}
+{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
+{% block form_top %}
+  {% if original %}
+    <div class="hv-status-bar" role="group" aria-label="Stamp card">
+      <p>
+        <strong>{{ original.stamps }} / {{ program.stamps_required }}</strong> stamps
+        {% if original.rewards_available %}<span class="hv-chip hv-chip-approved">{{ original.rewards_available }} reward{{ original.rewards_available|pluralize }} ready</span>{% endif %}
+        {% if bonus_now %}<span class="hv-chip hv-chip-pending">Bonus treat now: {{ bonus_now }}</span>{% endif %}
+      </p>
+      {% if has_change_permission %}
+        <button type="submit" form="hv-card-stamp" class="is-go">{% icon 'plus' %}Add a stamp</button>
+        <button type="submit" form="hv-card-redeem"{% if not original.rewards_available %} disabled{% endif %}>{% icon 'star' %}Use reward</button>
+      {% endif %}
+    </div>
+    <div class="hv-stampcard" aria-hidden="true">
+      <div class="hv-stampcard-head"><strong>{{ program.name }}</strong><span>{{ program.reward_title }}</span></div>
+      <ol class="hv-stamps">
+        {% for slot in slots %}
+          <li class="hv-stamp{% if slot.filled %} is-filled{% endif %}{% if slot.reward %} hv-stamp-reward{% elif slot.bonus %} hv-stamp-bonus{% endif %}" title="{% firstof slot.bonus '' %}"><span>{% if slot.reward %}★{% else %}{{ slot.n }}{% endif %}</span></li>
+        {% endfor %}
+      </ol>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  {{ block.super }}
+  {# Outside the main form: a form inside another form is ignored by browsers. #}
+  {% if original and has_change_permission %}
+    <form id="hv-card-stamp" method="post">{% csrf_token %}<input type="hidden" name="_card" value="stamp"></form>
+    <form id="hv-card-redeem" method="post">{% csrf_token %}<input type="hidden" name="_card" value="redeem"></form>
+  {% endif %}
+{% endblock %}

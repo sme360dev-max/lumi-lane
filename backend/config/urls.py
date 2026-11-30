@@ -7,7 +7,9 @@ from django.views.generic import RedirectView
 from bookings.views import booking_create, health
 from content.views import content_all, loyalty_detail, news_cover, news_list
 from menu.views import menu_list
-from loyalty.views import register
+from accounts import views as accounts
+from loyalty.views import card as club_card, register
+from orders.views import order_create
 
 admin.site.site_header = "Lumi Lane"
 admin.site.site_title = "Lumi Lane Admin"
@@ -32,5 +34,11 @@ urlpatterns = [
     path("api/news/<slug:slug>/cover/", news_cover, name="news-cover"),
     path("api/loyalty/", loyalty_detail, name="loyalty-detail"),
     path("api/loyalty/register/", register, name="loyalty-register"),
+    path("api/loyalty/card/", club_card, name="loyalty-card"),
+    path("api/account/register/", accounts.register, name="account-register"),
+    path("api/account/login/", accounts.login, name="account-login"),
+    path("api/account/logout/", accounts.logout, name="account-logout"),
+    path("api/account/me/", accounts.me, name="account-me"),
+    path("api/orders/", order_create, name="order-create"),
     path("favicon.ico", favicon),
 ]

@@ -2,10 +2,36 @@
 
 import JsBarcode from 'jsbarcode';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError, api, type ClubCardStatus } from '@/features/account/api';
 import styles from './Loyalty.module.css';
 
 const STORAGE_KEY = 'lumi-lane-coffee-club-device-card';
-type DeviceCard = { name: string; code: string; email?: string; phone?: string };
+/** The card saved on this device. `registrationId` is set once the card exists on the Lumi Lane server. */
+type DeviceCard = {
+  name: string;
+  code: string;
+  email?: string;
+  phone?: string;
+  registrationId?: string;
+  stamps?: number;
+  stampsRequired?: number;
+  rewardsAvailable?: number;
+};
+
+const fromServer = (card: ClubCardStatus, email: string, phone: string): DeviceCard => ({
+  name: card.name,
+  code: card.code,
+  email,
+  phone,
+  registrationId: card.registrationId,
+  stamps: card.stamps,
+  stampsRequired: card.stampsRequired,
+  rewardsAvailable: card.rewardsAvailable,
+});
+
+function store(card: DeviceCard) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(card));
+}
 
 const validEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const validPhone = (value: string) => /^\+?[\d ()-]+$/.test(value) && /^\d{8,15}$/.test(value.replace(/\D/g, ''));
@@ -13,7 +39,8 @@ const validPhone = (value: string) => /^\+?[\d ()-]+$/.test(value) && /^\d{8,15}
 export function Membership() {
   const [name, setName] = useState('');
   const [card, setCard] = useState<DeviceCard | null>(null);
-  const registered = !!(card?.name.trim() && validEmail(card.email ?? '') && validPhone(card.phone ?? ''));
+  const registered = !!(card?.registrationId && validEmail(card.email ?? '') && validPhone(card.phone ?? ''));
+  const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const barcode = useRef<SVGSVGElement>(null);
@@ -60,12 +87,30 @@ export function Membership() {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
         if (typeof saved?.name === 'string' && typeof saved.code === 'string' && /^LL[0-9A-F]{10}$/.test(saved.code)) {
           setName(saved.name);
-          setCard({
+          const restored: DeviceCard = {
             name: saved.name,
             code: saved.code,
             email: typeof saved.email === 'string' ? saved.email : undefined,
             phone: typeof saved.phone === 'string' ? saved.phone : undefined,
-          });
+            registrationId: typeof saved.registrationId === 'string' ? saved.registrationId : undefined,
+            stamps: Number.isInteger(saved.stamps) ? saved.stamps : undefined,
+            stampsRequired: Number.isInteger(saved.stampsRequired) ? saved.stampsRequired : undefined,
+            rewardsAvailable: Number.isInteger(saved.rewardsAvailable) ? saved.rewardsAvailable : undefined,
+          };
+          setCard(restored);
+          // Fresh stamps from the counter. A card the server does not know is signed up again.
+          if (restored.registrationId) {
+            api<{ card: ClubCardStatus }>('/api/loyalty/card/', { body: { registrationId: restored.registrationId } })
+              .then(({ card: live }) => {
+                const next = fromServer(live, restored.email ?? '', restored.phone ?? '');
+                store(next);
+                setCard(next);
+              })
+              .catch((problem: unknown) => {
+                if (problem instanceof ApiError && problem.status === 404)
+                  setCard({ ...restored, registrationId: undefined });
+              });
+          }
         }
       } catch {
         // An invalid or inaccessible card can be replaced.
@@ -86,9 +131,9 @@ export function Membership() {
     });
   }, [card]);
 
-  function signUp(event: FormEvent<HTMLFormElement>) {
+  async function signUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ready || registered || !name.trim()) return;
+    if (!ready || registered || busy || !name.trim()) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     const email = String(fields.get('email') ?? '').trim();
@@ -101,14 +146,24 @@ export function Membership() {
       field.reportValidity();
       return;
     }
+    setBusy(true);
+    setError('');
     try {
-      const code = card?.code ?? 'LL' + crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase();
-      const nextCard = { name: name.trim(), email, phone, code };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextCard));
+      const { card: issued } = await api<{ card: ClubCardStatus }>('/api/loyalty/register/', {
+        body: { registrationId: crypto.randomUUID(), name: name.trim(), email, phone },
+      });
+      const nextCard = fromServer(issued, email, phone);
       setCard(nextCard);
       reveal();
-    } catch {
-      setError('Your browser could not save the card. Allow browser storage and try again.');
+      try {
+        store(nextCard);
+      } catch {
+        setError('Your card was created, but this browser could not save it. Log in to see it again later.');
+      }
+    } catch (problem) {
+      setError(problem instanceof ApiError ? problem.message : 'Could not create your card. Please try again.');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -120,8 +175,8 @@ export function Membership() {
         </h2>
         <p className={styles.lede}>
           {registered
-            ? 'Your card is saved on this device. Return to this page to open it.'
-            : 'Enter your contact details to save your membership on this device.'}
+            ? `Show this card at the counter to collect stamps. ${card?.stamps ?? 0} of ${card?.stampsRequired ?? '—'} stamps so far${card?.rewardsAvailable ? `, ${card.rewardsAvailable} reward${card.rewardsAvailable > 1 ? 's' : ''} ready` : ''}.`
+            : 'Enter your contact details to get your Coffee Club card. It is saved on this device and, if you are logged in, on your account.'}
         </p>
         {!registered && (
           <form className={styles.joinForm} onSubmit={signUp}>
@@ -158,8 +213,8 @@ export function Membership() {
               maxLength={32}
               onInput={(event) => event.currentTarget.setCustomValidity('')}
             />
-            <button className={styles.primary} type="submit" disabled={!ready || !name.trim()}>
-              {card ? 'Save details' : 'Create my card'}
+            <button className={styles.primary} type="submit" disabled={!ready || busy || !name.trim()}>
+              {busy ? 'Creating your card…' : card ? 'Save details' : 'Create my card'}
             </button>
             {error && <p role="alert">{error}</p>}
           </form>
@@ -170,11 +225,13 @@ export function Membership() {
           </button>
         )}
         <p id="wallet-availability" className={styles.memberNote}>
-          Device-only card. Apple Wallet and in-store membership are currently unavailable.
+          Staff scan the barcode to add your stamps. Apple Wallet is coming soon.
         </p>
       </div>
       <div className={styles.realPhone}>
-        <div className={styles.statusBar} aria-hidden="true"><span>9:41</span></div>
+        <div className={styles.statusBar} aria-hidden="true">
+          <span>9:41</span>
+        </div>
         <div ref={screen} className={styles.realScreen}>
           <div className={styles.walletHeading} aria-hidden="true" />
           <div ref={pass} className={styles.memberPass} aria-live="polite">
@@ -185,6 +242,11 @@ export function Membership() {
             {card && (
               <div className={styles.memberDetails}>
                 <p className={styles.memberName}>{card.name}</p>
+                {registered && card.stampsRequired && (
+                  <p className={styles.passLabel}>
+                    {card.stamps ?? 0} / {card.stampsRequired} stamps
+                  </p>
+                )}
                 <div className={styles.barcode}>
                   <svg ref={barcode} role="img" aria-label="Device card barcode" />
                   <span>{card.code}</span>

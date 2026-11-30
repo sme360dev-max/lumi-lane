@@ -22,9 +22,10 @@ DESKS = {
 # Every model registered on the admin should appear exactly once.
 SECTIONS = (
     (None, ("desk:dashboard",)),
-    ("Bookings", ("bookings.bookingrequest",)),
+    ("Bookings", ("bookings.bookingrequest", "orders.order")),
     ("Menu", ("menu.menuitem", "menu.menusection", "menu.menucategory")),
-    ("Website", ("content.sitetext", "content.newspost", "content.loyaltyprogram", "loyalty.clubmember")),
+    ("Coffee Club", ("loyalty.clubmember", "accounts.customer", "content.loyaltyprogram")),
+    ("Website", ("content.sitetext", "content.newspost")),
     ("Team", ("auth.user", "auth.group")),
 )
 
@@ -38,6 +39,8 @@ MODEL_ICONS = {
     "content.newspost": "megaphone",
     "content.loyaltyprogram": "star",
     "loyalty.clubmember": "user-check",
+    "accounts.customer": "user",
+    "orders.order": "bowl",
     "auth.user": "shield-user",
     "auth.group": "users",
 }
@@ -51,13 +54,15 @@ MODEL_LABELS = {
     "content.sitetext": "Page text",
     "content.newspost": "News & stories",
     "content.loyaltyprogram": "Loyalty programme",
-    "loyalty.clubmember": "Coffee Club members",
+    "loyalty.clubmember": "Members & stamps",
+    "accounts.customer": "Customer accounts",
+    "orders.order": "Pickup orders",
     "auth.user": "Staff accounts",
     "auth.group": "Roles & permissions",
 }
 
 # model key -> badge key; counts come from badge_counts().
-MODEL_BADGES = {}
+MODEL_BADGES = {"bookings.bookingrequest": "new_bookings", "orders.order": "new_orders"}
 
 
 def badge_counts(keys) -> dict:
@@ -74,7 +79,22 @@ def badge_counts(keys) -> dict:
 
     A DatabaseError must return {} so the menu loses its numbers, not the page.
     """
-    return {}
+    from django.db import DatabaseError, connection
+
+    parts = {
+        "new_bookings": ("(SELECT COUNT(*) FROM bookings_bookingrequest WHERE status = %s)", ["new"]),
+        "new_orders": ("(SELECT COUNT(*) FROM orders_order WHERE status = %s)", ["new"]),
+    }
+    parts = {key: part for key, part in parts.items() if key in keys}
+    if not parts:
+        return {}
+    sql = "SELECT " + ", ".join(p[0] for p in parts.values())
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(sql, [v for p in parts.values() for v in p[1]])
+            return dict(zip(parts, cursor.fetchone()))
+    except DatabaseError:
+        return {}
 
 
 def _model_entries(request) -> dict:
