@@ -1,0 +1,16 @@
+.sceneImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(to bottom, transparent, #000 12%);
+}
+
+@media (max-width: 767px) {
+  .scene {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sceneImage {
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 94%, transparent);
+  }
+}

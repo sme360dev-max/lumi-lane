@@ -3,7 +3,7 @@ export interface NavItem {
   label: string;
 }
 
-/** Bottom pill navigation, in the original order. Menu is rendered as the mega-menu trigger. */
+/** Original destinations shared with the footer. */
 export const PRIMARY_NAV: NavItem[] = [
   { href: '/about/', label: 'About' },
   { href: '/menu/', label: 'Menu' },
@@ -11,12 +11,9 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: '/book/', label: 'Book a Table' },
 ];
 
-/** Footer links: the bottom bar's pages plus News and Rewards. */
-export const FOOTER_NAV: NavItem[] = [
-  ...PRIMARY_NAV,
-  { href: '/news/', label: 'News' },
-  { href: '/rewards/', label: 'Rewards' },
-];
+/** The bottom pill adds Loyalty while keeping the original footer links. */
+export const PILL_NAV: NavItem[] = [...PRIMARY_NAV, { href: '/loyalty/', label: 'Loyalty' }];
+
 
 /** Mega menu columns: number, two-line title and the menu tab they open. */
 export const MEGA_COLUMNS = [

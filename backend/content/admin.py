@@ -366,7 +366,7 @@ class LoyaltyProgramAdmin(PublishOnSaveMixin, admin.ModelAdmin):
         (None, {"fields": ("is_active", "name", "card_preview")}),
         ("The card", {"fields": ("stamps_required", "stamp_rule", "min_spend", "expiry_days")}),
         ("Reward for a full card", {"fields": ("reward_title", "reward_value")}),
-        ("On the Rewards page", {"fields": ("how_it_works", "terms", "updated_at")}),
+        ("On the Coffee Club page", {"fields": ("how_it_works", "terms", "updated_at")}),
     )
 
     def changelist_view(self, request, extra_context=None):
@@ -383,7 +383,7 @@ class LoyaltyProgramAdmin(PublishOnSaveMixin, admin.ModelAdmin):
         return super().change_view(request, object_id, form_url, {**(extra_context or {}), "title": "Loyalty programme"})
 
     def view_on_site(self, obj):
-        return website_url("/rewards/") or None
+        return website_url("/loyalty/#club-programme") or None
 
     def response_change(self, request, obj):
         # Stay on the one form there is instead of bouncing to a list of one.

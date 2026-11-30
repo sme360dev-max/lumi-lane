@@ -24,7 +24,7 @@ SECTIONS = (
     (None, ("desk:dashboard",)),
     ("Bookings", ("bookings.bookingrequest",)),
     ("Menu", ("menu.menuitem", "menu.menusection", "menu.menucategory")),
-    ("Website", ("content.sitetext", "content.newspost", "content.loyaltyprogram")),
+    ("Website", ("content.sitetext", "content.newspost", "content.loyaltyprogram", "loyalty.clubmember")),
     ("Team", ("auth.user", "auth.group")),
 )
 
@@ -37,6 +37,7 @@ MODEL_ICONS = {
     "content.sitetext": "edit",
     "content.newspost": "megaphone",
     "content.loyaltyprogram": "star",
+    "loyalty.clubmember": "user-check",
     "auth.user": "shield-user",
     "auth.group": "users",
 }
@@ -50,6 +51,7 @@ MODEL_LABELS = {
     "content.sitetext": "Page text",
     "content.newspost": "News & stories",
     "content.loyaltyprogram": "Loyalty programme",
+    "loyalty.clubmember": "Coffee Club members",
     "auth.user": "Staff accounts",
     "auth.group": "Roles & permissions",
 }

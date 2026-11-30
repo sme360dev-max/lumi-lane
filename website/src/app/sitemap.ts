@@ -3,7 +3,7 @@ import { SITE_URL } from '@/data/business';
 
 export const dynamic = 'force-static';
 
-const ROUTES = ['/', '/menu/', '/about/', '/visit/', '/book/', '/news/', '/rewards/'];
+const ROUTES = ['/', '/menu/', '/about/', '/visit/', '/book/', '/loyalty/', '/news/'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return ROUTES.map((path) => ({

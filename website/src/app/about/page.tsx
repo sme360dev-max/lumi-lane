@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { PageShell } from '@/components/layout/PageShell';
 import { AboutView } from '@/features/about/AboutView';
 
 export const metadata: Metadata = {
@@ -10,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <PageShell>
+    <main id="main" className="view-enter overflow-x-clip pt-[5.5rem]">
       <AboutView />
-    </PageShell>
+    </main>
   );
 }

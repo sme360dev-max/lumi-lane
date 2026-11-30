@@ -40,7 +40,7 @@ class PermissionNameTests(TestCase):
 
     def test_every_admin_model_is_covered(self):
         # 7 models x view/add/change/delete
-        self.assertEqual(managed_permissions().count(), 44)
+        self.assertEqual(managed_permissions().count(), 48)
 
 
 class StaffAdminTests(TestCase):

@@ -19,8 +19,7 @@ PAGES = (
     (VISIT, "Visit page"),
     (BOOK, "Booking page"),
     (NEWS, "News page"),
-    (REWARDS, "Rewards page"),
-    (FOOTER, "Footer"),
+    (REWARDS, "Coffee Club page"),
     (VENUE, "Venue details"),
 )
 
@@ -48,35 +47,32 @@ TEXTS = (
     (MENU, "menu.cta_label", "Closing button", "Book a Table", False),
     (MENU, "mega.eyebrow", "Menu overlay · eyebrow", "Our Menu", False),
     (MENU, "mega.title", "Menu overlay · headline", "Four ways to spend the day.", False),
-    (MENU, "mega.hours_line", "Menu overlay · hours line", "Seven till four, every day", False),
+    (MENU, "mega.hours_line", "Menu overlay · hours line", "Seven till four; eight on Sundays.", False),
     (MENU, "mega.full_menu_label", "Menu overlay · button", "See the full menu", False),
     # About.
-    (ABOUT, "about.eyebrow", "Eyebrow", "Our Story", False),
-    (ABOUT, "about.title", "Headline", "A coffee house with a long table.", False),
-    (ABOUT, "about.column1", "Left column", (
+    (ABOUT, "about.eyebrow", "Eyebrow", "Lumi Lane · Lightsview, SA", False),
+    (ABOUT, "about.title1", "Headline · line 1", "A coffee house", False),
+    (ABOUT, "about.title2", "Headline · line 2", "with a long table.", False),
+    (ABOUT, "about.intro", "Intro", (
         "Lumi Lane is a modern Australian coffee house and bar in Lightsview, built around long brunches, "
-        "good coffee and the kind of table you don’t rush to leave.\n\n"
+        "good coffee and the kind of table you don’t rush to leave."
+    ), True),
+    (ABOUT, "about.day_title", "Day section · title", "From seven till four", False),
+    (ABOUT, "about.coffee.label", "Coffee · label", "Coffee", False),
+    (ABOUT, "about.coffee.line1", "Coffee · line 1", "Espresso from open,", False),
+    (ABOUT, "about.coffee.line2", "Coffee · line 2", "long blacks through the morning.", False),
+    (ABOUT, "about.kitchen.label", "Kitchen · label", "Kitchen", False),
+    (ABOUT, "about.kitchen.line1", "Kitchen · line 1", "All-day brunch,", False),
+    (ABOUT, "about.kitchen.line2", "Kitchen · line 2", "seven till four; eight on Sundays.", False),
+    (ABOUT, "about.bar.label", "Bar · label", "Bar", False),
+    (ABOUT, "about.bar.line1", "Bar · line 1", "South Australian wine by the glass,", False),
+    (ABOUT, "about.bar.line2", "Bar · line 2", "a short cocktail list and small plates.", False),
+    (ABOUT, "about.kitchen_title", "Kitchen section · title", "Modern Australian, seasoned Middle Eastern.", False),
+    (ABOUT, "about.kitchen", "Kitchen section · text", (
         "The kitchen cooks Australian brunch with a Middle Eastern accent: labneh under poached eggs, "
         "za’atar on smashed avocado, beetroot hummus beside falafel, pomegranate over crisp cauliflower. "
         "Familiar plates, seasoned the way we grew up eating."
     ), True),
-    (ABOUT, "about.column2", "Right column", (
-        "Coffee is the constant. Espresso from open, long blacks through the morning, matcha and iced "
-        "everything when Adelaide turns warm.\n\n"
-        "By afternoon the room shifts. South Australian wine by the glass, a short cocktail list, and small "
-        "plates that carry the day into evening."
-    ), True),
-    (ABOUT, "about.quote", "Quote", "“Modern Australian, seasoned Middle Eastern, open from seven.”", False),
-    (ABOUT, "about.fact1.term", "Fact 1 · label", "Since", False),
-    (ABOUT, "about.fact1.title", "Fact 1 · title", "Lightsview, SA", False),
-    (ABOUT, "about.fact1.text", "Fact 1 · text", "A neighbourhood room on Fosters Rd.", False),
-    (ABOUT, "about.fact2.term", "Fact 2 · label", "Kitchen", False),
-    (ABOUT, "about.fact2.title", "Fact 2 · title", "All-day brunch", False),
-    (ABOUT, "about.fact2.text", "Fact 2 · text", "Seven till four, every day of the week.", False),
-    (ABOUT, "about.fact3.term", "Fact 3 · label", "Bar", False),
-    (ABOUT, "about.fact3.title", "Fact 3 · title", "SA wine & cocktails", False),
-    (ABOUT, "about.fact3.text", "Fact 3 · text", "Adelaide Hills, Barossa, McLaren Vale.", False),
-    (ABOUT, "about.cta_label", "Button", "See the menu", False),
     # Visit.
     (VISIT, "visit.eyebrow", "Eyebrow", "Visit Us", False),
     (VISIT, "visit.title", "Headline", "Come for the coffee, stay for the vibe.", False),
@@ -96,14 +92,11 @@ TEXTS = (
     (NEWS, "news.title", "Headline", "What’s brewing on the lane.", False),
     (NEWS, "news.intro", "Intro", "New dishes, events, offers and stories from the coffee house.", False),
     (NEWS, "news.empty", "Text when there are no posts", "No news just yet. Check back soon.", False),
-    # Rewards (the programme itself is set in Website → Loyalty programme).
-    (REWARDS, "rewards.eyebrow", "Eyebrow", "Lumi Rewards", False),
-    (REWARDS, "rewards.title", "Headline", "Every visit counts.", False),
-    (REWARDS, "rewards.intro", "Intro", "Collect a stamp each visit and we’ll treat you on us.", False),
+    # Coffee Club page (/loyalty/): the section that explains the programme set in Website → Loyalty programme.
+    (REWARDS, "rewards.eyebrow", "Programme section · eyebrow", "How it works", False),
+    (REWARDS, "rewards.title", "Programme section · headline", "Every visit counts.", False),
+    (REWARDS, "rewards.intro", "Programme section · intro", "Collect a stamp each visit and we’ll treat you on us.", False),
     (REWARDS, "rewards.inactive", "Text when the programme is off", "Our loyalty programme is taking a short break. Ask the team in store.", False),
-    # Footer.
-    (FOOTER, "footer.tagline1", "Tagline · first part", "Modern Australian", False),
-    (FOOTER, "footer.tagline2", "Tagline · second part", "Coffee House & Bar", False),
     # Venue details shown in the footer and on the Visit page.
     (VENUE, "venue.phone", "Phone number", "0405 555 442", False),
     (VENUE, "venue.address1", "Address · line 1", "Shop 9, 163/169 Fosters Rd,", False),
@@ -115,8 +108,6 @@ TEXTS = (
 )
 
 HELP = {
-    "about.column1": PARAGRAPHS,
-    "about.column2": PARAGRAPHS,
     "venue.phone": "Written as guests should see it, e.g. 0405 555 442. The call link is made from the digits.",
     "venue.hours1.time": "Shown as written. Google's opening hours come from the website code, so tell the developer too.",
     "venue.hours2.time": "Shown as written. Google's opening hours come from the website code, so tell the developer too.",

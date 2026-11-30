@@ -1,6 +1,6 @@
 // Page copy. Every string can be changed in Django admin (Admin → Website → Page text); the text
 // written here is the original wording and the fallback when the admin leaves a field blank.
-import { paragraphs, t } from './siteContent';
+import { t } from './siteContent';
 
 type DishImage = 'coffee' | 'choco' | 'food' | 'mezze' | 'burger';
 
@@ -37,36 +37,35 @@ export const MENU_PAGE = {
 export const MEGA = {
   eyebrow: t('mega.eyebrow', 'Our Menu'),
   title: t('mega.title', 'Four ways to spend the day.'),
-  hoursLine: t('mega.hours_line', 'Seven till four, every day'),
+  hoursLine: t('mega.hours_line', 'Seven till four; eight on Sundays.'),
   fullMenuLabel: t('mega.full_menu_label', 'See the full menu'),
 };
 
-const fact = (n: 1 | 2 | 3, term: string, title: string, text: string) => ({
-  term: t(`about.fact${n}.term`, term),
-  title: t(`about.fact${n}.title`, title),
-  text: t(`about.fact${n}.text`, text),
+const dayLine = (key: string, label: string, lines: [string, string]) => ({
+  label: t(`about.${key}.label`, label),
+  lines: [t(`about.${key}.line1`, lines[0]), t(`about.${key}.line2`, lines[1])] as const,
 });
 
 export const ABOUT = {
-  eyebrow: t('about.eyebrow', 'Our Story'),
-  title: t('about.title', 'A coffee house with a long table.'),
-  columns: [
-    paragraphs('about.column1', [
-      'Lumi Lane is a modern Australian coffee house and bar in Lightsview, built around long brunches, good coffee and the kind of table you don’t rush to leave.',
-      'The kitchen cooks Australian brunch with a Middle Eastern accent: labneh under poached eggs, za’atar on smashed avocado, beetroot hummus beside falafel, pomegranate over crisp cauliflower. Familiar plates, seasoned the way we grew up eating.',
-    ]),
-    paragraphs('about.column2', [
-      'Coffee is the constant. Espresso from open, long blacks through the morning, matcha and iced everything when Adelaide turns warm.',
-      'By afternoon the room shifts. South Australian wine by the glass, a short cocktail list, and small plates that carry the day into evening.',
-    ]),
-  ],
-  quote: t('about.quote', '“Modern Australian, seasoned Middle Eastern, open from seven.”'),
-  facts: [
-    fact(1, 'Since', 'Lightsview, SA', 'A neighbourhood room on Fosters Rd.'),
-    fact(2, 'Kitchen', 'All-day brunch', 'Seven till four, every day of the week.'),
-    fact(3, 'Bar', 'SA wine & cocktails', 'Adelaide Hills, Barossa, McLaren Vale.'),
-  ],
-  ctaLabel: t('about.cta_label', 'See the menu'),
+  /** Set in small letter-spaced caps; written in sentence case for screen readers. */
+  eyebrow: t('about.eyebrow', 'Lumi Lane · Lightsview, SA'),
+  /** The headline, one entry per line; read as one sentence with a space between the lines. */
+  title: [t('about.title1', 'A coffee house'), t('about.title2', 'with a long table.')] as const,
+  intro: t(
+    'about.intro',
+    'Lumi Lane is a modern Australian coffee house and bar in Lightsview, built around long brunches, good coffee and the kind of table you don’t rush to leave.',
+  ),
+  dayTitle: t('about.day_title', 'From seven till four'),
+  day: [
+    dayLine('coffee', 'Coffee', ['Espresso from open,', 'long blacks through the morning.']),
+    dayLine('kitchen', 'Kitchen', ['All-day brunch,', 'seven till four; eight on Sundays.']),
+    dayLine('bar', 'Bar', ['South Australian wine by the glass,', 'a short cocktail list and small plates.']),
+  ] as const,
+  kitchenTitle: t('about.kitchen_title', 'Modern Australian, seasoned Middle Eastern.'),
+  kitchen: t(
+    'about.kitchen',
+    'The kitchen cooks Australian brunch with a Middle Eastern accent: labneh under poached eggs, za’atar on smashed avocado, beetroot hummus beside falafel, pomegranate over crisp cauliflower. Familiar plates, seasoned the way we grew up eating.',
+  ),
 };
 
 export const VISIT = {
@@ -100,8 +99,4 @@ export const REWARDS_PAGE = {
   title: t('rewards.title', 'Every visit counts.'),
   intro: t('rewards.intro', 'Collect a stamp each visit and we’ll treat you on us.'),
   inactive: t('rewards.inactive', 'Our loyalty programme is taking a short break. Ask the team in store.'),
-};
-
-export const FOOTER = {
-  tagline: [t('footer.tagline1', 'Modern Australian'), t('footer.tagline2', 'Coffee House & Bar')] as [string, string],
 };

@@ -1,11 +1,15 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { BUSINESS } from '@/data/business';
 import { BOOK } from '@/data/content';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ResponsivePicture } from '@/components/ui/ResponsivePicture';
 import { ButtonLink, buttonClass } from '@/components/ui/Button';
+import { InkStamp } from '@/components/brand/InkStamp';
 import { BookingField } from './BookingField';
+import { ReservationSlip, SlipPaper, SlipRow } from './ReservationSlip';
+import slipStyles from './Booking.module.css';
 import {
   EMPTY_BOOKING,
   FIELD_ORDER,
@@ -20,17 +24,38 @@ import {
   type BookingValues,
 } from './validation';
 
+const REQUEST_TYPES = ['Table booking', 'Catering', 'Private function'] as const;
+type RequestType = (typeof REQUEST_TYPES)[number];
+
+const CATERING_PHOTOS = [
+  {
+    name: 'about-brunch-spread',
+    label: 'Brunch spread',
+    alt: 'Brunch plates, coffee and pastries on a Lumi Lane table',
+  },
+  { name: 'about-mezze-share', label: 'Mezze to share', alt: 'Lumi Lane mezze with dips, olives and warm bread' },
+] as const;
+
 /**
  * Submit table requests to Django and show confirmation only after the API saves the request.
  */
 export function BookingForm() {
+  const [requestType, setRequestType] = useState<RequestType>('Table booking');
+  const isTable = requestType === 'Table booking';
+  const notesPrefix = isTable ? '' : `Enquiry type: ${requestType}\n`;
   const [values, setValues] = useState<BookingValues>(EMPTY_BOOKING);
+  const [foodPreorder, setFoodPreorder] = useState('');
   const [errors, setErrors] = useState<BookingErrors>({});
   const [checked, setChecked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [requestError, setRequestError] = useState('');
   const requestId = useRef(crypto.randomUUID());
   const summaryRef = useRef<HTMLHeadingElement>(null);
+
+  // Focus the summary heading once it has actually rendered (a rAF could fire before the commit).
+  useEffect(() => {
+    if (checked) summaryRef.current?.focus();
+  }, [checked]);
 
   const set = (field: Field) => (value: string) => {
     setValues((v) => ({ ...v, [field]: value }));
@@ -41,6 +66,15 @@ export function BookingForm() {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const found = validateBooking(values);
+    const preorder = foodPreorder.trim();
+    const preorderNote = preorder ? `Food pre-order request: ${preorder}` : '';
+    const details = values.notes.trim();
+    const separator = preorderNote && details ? '\n\nAdditional notes: ' : '';
+    const notes = `${notesPrefix}${preorderNote}${separator}${details}`.trim();
+    if (Array.from(notes).length > 2000) {
+      const remaining = 2000 - Array.from(`${notesPrefix}${preorderNote}${separator}`).length;
+      found.notes = `Please keep your notes to ${remaining} characters or fewer.`;
+    }
     setErrors(found);
     const first = FIELD_ORDER.find((f) => found[f]);
     if (first) {
@@ -69,7 +103,7 @@ export function BookingForm() {
           guests: values.guests.trim(),
           date: `${date.year}-${String(date.month).padStart(2, '0')}-${String(date.day).padStart(2, '0')}`,
           time: `${String(time.hours).padStart(2, '0')}:${String(time.minutes).padStart(2, '0')}`,
-          notes: values.notes.trim(),
+          notes,
         }),
       });
       const result = await response.json();
@@ -82,7 +116,6 @@ export function BookingForm() {
       setValues((v) => ({ ...v, date: formatDate(date), time: formatTime(time) }));
       setChecked(true);
       window.scrollTo({ top: 0 });
-      window.requestAnimationFrame(() => summaryRef.current?.focus());
     } catch {
       setRequestError('We could not reach the booking service. Please try again or call us.');
     } finally {
@@ -95,7 +128,9 @@ export function BookingForm() {
     window.requestAnimationFrame(() => focusField('name'));
   };
   const reset = () => {
+    setRequestType('Table booking');
     setValues(EMPTY_BOOKING);
+    setFoodPreorder('');
     setErrors({});
     setRequestError('');
     requestId.current = crypto.randomUUID();
@@ -111,6 +146,8 @@ export function BookingForm() {
       ['When', `${date ? prettyDate(date) : values.date}, ${time ? formatTime(time) : values.time}`],
       ['Contact', `${values.email.trim()} · ${values.phone.trim()}`],
     ];
+    if (!isTable) rows.unshift(['Enquiry', requestType]);
+    if (foodPreorder.trim()) rows.push(['Food pre-order request', foodPreorder.trim()]);
     if (values.notes.trim()) rows.push(['Requests', values.notes.trim()]);
 
     return (
@@ -124,19 +161,26 @@ export function BookingForm() {
           We have your request.
         </h1>
         <p role="status" className="mx-auto mt-8 max-w-[44ch] font-sans text-[15px] leading-relaxed text-cocoa/70">
-          Your request has been sent to Lumi Lane. The team will contact you to confirm your table.
+          {isTable
+            ? 'Your request has been sent to Lumi Lane. The team will contact you to confirm your table.'
+            : 'Your enquiry has been sent to Lumi Lane. The team will contact you to discuss your event.'}
         </p>
-        <dl className="mx-auto mt-12 max-w-md border-t border-cocoa/10 text-left">
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-6 border-b border-cocoa/10 py-4">
-              <dt className="shrink-0 text-[10px] uppercase tracking-[0.24em] text-cocoa/55">{k}</dt>
-              <dd className="break-words text-right font-sans text-[15px] font-medium text-cocoa [overflow-wrap:anywhere]">
-                {v}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
+        <div className="relative mx-auto mt-12 max-w-md text-left sm:mt-14">
+          <SlipPaper paperClassName={slipStyles.impact}>
+            <dl>
+              {rows.map(([k, v]) => (
+                <SlipRow key={k} definition label={k} value={v} />
+              ))}
+            </dl>
+          </SlipPaper>
+          <InkStamp
+            id="booking-stamp"
+            word="Requested"
+            seed={3}
+            className={`${slipStyles.stamp} pointer-events-none absolute -right-3 top-12 w-[6.5rem] text-ember min-[400px]:top-14 sm:-right-12 sm:w-[8.5rem]`}
+          />
+        </div>
+        <div className="mx-auto mt-12 flex max-w-xs flex-col gap-3 text-center sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
           <a href={BUSINESS.phone.href} className={buttonClass({ size: 'sm' })}>
             Call {BUSINESS.phone.display}
           </a>
@@ -147,7 +191,7 @@ export function BookingForm() {
             Start over
           </button>
         </div>
-        <p className="mt-10">
+        <p className="mx-auto mt-6 flex max-w-xs flex-col text-center sm:mt-10 sm:block sm:max-w-none">
           <ButtonLink href="/menu/" size="sm" variant="outline">
             See the menu
           </ButtonLink>
@@ -163,12 +207,84 @@ export function BookingForm() {
         <p className="mx-auto mt-3 max-w-[44ch] font-sans text-[13px] leading-relaxed text-cocoa/60">{BOOK.subIntro}</p>
       </PageHeader>
 
-      <form noValidate onSubmit={onSubmit} aria-label="Table request" className="mt-16 border-t border-cocoa/10 pt-14">
-        <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2">
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        aria-label={isTable ? 'Table request' : `${requestType} enquiry`}
+        className="mt-14 border-t border-cocoa/10 pt-12 sm:mt-16 sm:pt-14 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-14 xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-x-20"
+      >
+        <div className="grid gap-x-5 gap-y-7 sm:grid-cols-6 lg:col-start-1 lg:row-start-1">
+          <fieldset className="min-w-0 sm:col-span-6" disabled={submitting}>
+            <legend className="mb-3 text-sm font-semibold text-cocoa">What are you planning?</legend>
+            <div className="flex flex-wrap gap-2">
+              {REQUEST_TYPES.map((type) => (
+                <label key={type} className="relative cursor-pointer">
+                  <input
+                    type="radio"
+                    name="request-type"
+                    value={type}
+                    checked={type === requestType}
+                    onChange={() => setRequestType(type)}
+                    className="peer sr-only"
+                  />
+                  <span className="inline-flex min-h-11 items-center rounded-full border border-cocoa/25 px-4 text-sm text-cocoa peer-checked:border-cocoa peer-checked:bg-cocoa peer-checked:text-shell peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ember">
+                    {type}
+                  </span>
+                </label>
+              ))}
+            </div>
+            {!isTable && (
+              <p className="mt-3 text-sm text-cocoa/75">
+                {requestType === 'Catering'
+                  ? 'Tell us about your occasion, food preferences and dietary requirements.'
+                  : 'Tell us the occasion and what you need from the space.'}{' '}
+                For more than 30 guests,{' '}
+                <a href={BUSINESS.phone.href} className="underline">
+                  call {BUSINESS.phone.display}
+                </a>
+                .
+              </p>
+            )}
+          </fieldset>
+          {requestType === 'Catering' && (
+            <section
+              aria-labelledby="catering-inspiration"
+              className="rounded-lg border border-cocoa/15 bg-[#fffaf2] p-4 sm:col-span-6 sm:p-5"
+            >
+              <h2 id="catering-inspiration" className="font-serif text-2xl font-semibold">
+                Catering inspiration
+              </h2>
+              <p className="mt-1 text-sm text-cocoa/75">
+                A look at food from the Lumi Lane kitchen. Tell us what you’d like to serve at your event.
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4">
+                {CATERING_PHOTOS.map(({ name, label, alt }) => (
+                  <figure key={name}>
+                    <ResponsivePicture
+                      name={name}
+                      widths={[480, 800]}
+                      width={800}
+                      height={799}
+                      alt={alt}
+                      sizes="(min-width: 1024px) 28vw, 44vw"
+                      className="aspect-[4/3] w-full rounded-md object-cover"
+                    />
+                    <figcaption className="mt-2 text-sm font-medium">{label}</figcaption>
+                  </figure>
+                ))}
+              </div>
+              <a
+                href="https://www.instagram.com/lumilane.adl/"
+                className="mt-4 inline-block text-sm underline underline-offset-4"
+              >
+                More from {BUSINESS.instagramHandle}
+              </a>
+            </section>
+          )}
           <BookingField
             id="book-name"
             label="Name"
-            className="sm:col-span-2"
+            className="sm:col-span-6"
             value={values.name}
             error={errors.name}
             onChange={set('name')}
@@ -178,6 +294,7 @@ export function BookingForm() {
           <BookingField
             id="book-email"
             label="Email"
+            className="sm:col-span-3"
             value={values.email}
             error={errors.email}
             onChange={set('email')}
@@ -187,6 +304,7 @@ export function BookingForm() {
           <BookingField
             id="book-phone"
             label="Phone"
+            className="sm:col-span-3"
             value={values.phone}
             error={errors.phone}
             onChange={set('phone')}
@@ -196,6 +314,7 @@ export function BookingForm() {
           <BookingField
             id="book-guests"
             label="Guests"
+            className="sm:col-span-2"
             value={values.guests}
             error={errors.guests}
             onChange={set('guests')}
@@ -205,6 +324,7 @@ export function BookingForm() {
           <BookingField
             id="book-date"
             label="Date"
+            className="sm:col-span-2"
             value={values.date}
             error={errors.date}
             onChange={set('date')}
@@ -214,7 +334,7 @@ export function BookingForm() {
           <BookingField
             id="book-time"
             label="Time"
-            className="sm:col-span-2 sm:max-w-[calc(50%-1.5rem)]"
+            className="sm:col-span-2"
             value={values.time}
             error={errors.time}
             onChange={set('time')}
@@ -222,28 +342,65 @@ export function BookingForm() {
             inputProps={{ type: 'text', autoComplete: 'off' }}
           />
           <BookingField
-            id="book-notes"
-            label="Special Requests"
+            id="book-preorder"
+            label="Food pre-order request"
             optional
             multiline
-            className="sm:col-span-2"
+            className="sm:col-span-6"
+            value={foodPreorder}
+            onChange={(value) => {
+              setFoodPreorder(value);
+              if (errors.notes) setErrors((current) => ({ ...current, notes: undefined }));
+            }}
+            maxLength={900}
+            placeholder="List menu items and quantities, e.g. 2 shakshukas and 3 breakfast rolls"
+          />
+          <p className="-mt-2 text-sm text-cocoa/75 sm:col-span-6">
+            <a href="/menu/" target="_blank" rel="noopener noreferrer" className="underline">
+              View the menu (opens in a new tab)
+            </a>
+            . We’ll confirm availability with you.
+          </p>
+          <BookingField
+            id="book-notes"
+            label={isTable ? 'Special Requests' : 'Event details'}
+            optional
+            multiline
+            className="sm:col-span-6"
             value={values.notes}
             onChange={set('notes')}
-            placeholder="Dietary requirements, allergies, high chair, accessibility, a birthday"
+            error={errors.notes}
+            placeholder={
+              isTable
+                ? 'Dietary requirements, allergies, high chair, accessibility, a birthday'
+                : 'Occasion, location, dietary requirements and anything else we should know'
+            }
           />
         </div>
 
-        <div className="mt-16 text-center">
+        <ReservationSlip
+          values={values}
+          className="mx-auto mt-12 max-w-md lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:mt-0 lg:max-w-none"
+        />
+
+        <div className="mt-12 border-t border-cocoa/10 pt-8 lg:col-start-1 lg:row-start-2 lg:mt-10 lg:border-t-0 lg:pt-0">
           <button
             type="submit"
             disabled={submitting}
             className={buttonClass({ className: 'w-full py-5 text-[12px] tracking-[0.34em] sm:w-auto' })}
           >
-            {submitting ? 'Sending…' : BOOK.submitLabel}
+            {submitting ? 'Sending…' : isTable ? BOOK.submitLabel : 'Send enquiry'}
           </button>
-          {requestError && <p role="alert" className="mx-auto mt-5 max-w-[46ch] text-sm text-red-700">{requestError}</p>}
-          <p className="mx-auto mt-6 max-w-[46ch] font-sans text-[12px] italic text-cocoa/60">
-            Sending a request does not confirm the reservation. The team will contact you; for urgent bookings, call us on{' '}
+          {requestError && (
+            <p role="alert" className="mt-5 max-w-[52ch] text-sm text-red-700">
+              {requestError}
+            </p>
+          )}
+          <p className="mt-5 max-w-[52ch] font-sans text-[12.5px] italic leading-relaxed text-cocoa/65">
+            {isTable
+              ? 'The team will contact you to confirm the reservation.'
+              : 'The team will contact you to discuss your enquiry.'}{' '}
+            For urgent requests, call us on{' '}
             <a
               href={BUSINESS.phone.href}
               className="not-italic text-cocoa/80 underline decoration-cocoa/25 underline-offset-4 transition-colors hover:text-ember"

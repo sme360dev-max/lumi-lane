@@ -113,14 +113,14 @@ class NewsPost(models.Model):
 
 
 class LoyaltyProgram(models.Model):
-    """The stamp-card policy shown on the website's Rewards page. There is only ever one."""
+    """The stamp-card policy shown on the website's Coffee Club page. There is only ever one."""
 
     is_active = models.BooleanField(
-        "Programme is running", default=True, help_text="Untick to pause it. The Rewards page then says so."
+        "Programme is running", default=True, help_text="Untick to pause it. The Coffee Club page then says so."
     )
-    name = models.CharField("Programme name", max_length=80, default="Lumi Rewards")
+    name = models.CharField("Programme name", max_length=80, default="Coffee Club")
     stamps_required = models.PositiveSmallIntegerField(
-        "Stamps for the reward", default=10,
+        "Stamps for the reward", default=8,
         validators=[MinValueValidator(2), MaxValueValidator(30)],
         help_text="How many visits (stamps) fill a card, e.g. 8 or 10. Between 2 and 30.",
     )
@@ -132,7 +132,7 @@ class LoyaltyProgram(models.Model):
         help_text="Optional, e.g. 5.00. Leave blank for no minimum.", **MONEY,
     )
     reward_title = models.CharField(
-        "Reward for a full card", max_length=120, default="A free coffee of your choice",
+        "Reward for a full card", max_length=120, default="One coffee on us",
     )
     reward_value = models.DecimalField(
         "Reward worth up to (AUD)", null=True, blank=True,
@@ -146,11 +146,11 @@ class LoyaltyProgram(models.Model):
     how_it_works = models.TextField(
         "How it works", blank=True,
         default=(
-            "Ask for a Lumi Rewards card at the counter.\n\n"
-            "Get a stamp every time you visit.\n\n"
-            "Fill the card and your reward is on us."
+            "Sign up for a Coffee Club card on this page.\n\n"
+            "Show your card at the counter and collect a stamp each visit.\n\n"
+            "Fill the card and your next coffee is on us."
         ),
-        help_text="Steps shown on the Rewards page. Leave an empty line between steps.",
+        help_text="Steps shown on the Coffee Club page. Leave an empty line between steps.",
     )
     terms = models.TextField(
         "Terms & conditions", blank=True,

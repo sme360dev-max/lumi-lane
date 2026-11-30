@@ -38,6 +38,15 @@ class DefaultsTests(TestCase):
         sync_defaults()
         self.assertEqual(SiteText.objects.get(key="book.title").value, "Save me a seat.")
 
+    def test_sync_follows_new_wording_and_drops_old_keys(self):
+        from .apps import sync_defaults
+
+        SiteText.objects.filter(key="book.intro").update(value="Old wording", default_value="Old wording")
+        SiteText.objects.create(page="about", key="about.column1", label="Old", value="x", default_value="x")
+        sync_defaults()
+        self.assertNotEqual(SiteText.objects.get(key="book.intro").value, "Old wording")
+        self.assertFalse(SiteText.objects.filter(key="about.column1").exists())
+
     def test_there_is_one_loyalty_programme(self):
         LoyaltyProgram.load()
         LoyaltyProgram(name="Another").save()
@@ -52,15 +61,15 @@ class ApiTests(TestCase):
         NewsPost.objects.create(title="Later", excerpt="x", published_at=timezone.now() + timedelta(days=3))
 
     def test_content_endpoint(self):
-        SiteText.objects.filter(key="about.title").update(value="Our long table.")
-        SiteText.objects.filter(key="about.quote").update(value="  ")
+        SiteText.objects.filter(key="about.title1").update(value="A café")
+        SiteText.objects.filter(key="about.intro").update(value="  ")
         data = self.client.get(reverse("content-all")).json()
-        self.assertEqual(data["text"]["about.title"], "Our long table.")
-        self.assertNotIn("about.quote", data["text"])  # blank → the website keeps its own text
+        self.assertEqual(data["text"]["about.title1"], "A café")
+        self.assertNotIn("about.intro", data["text"])  # blank → the website keeps its own text
         self.assertEqual([p["id"] for p in data["news"]], ["winter-menu"])
         self.assertEqual(data["news"][0]["body"], ["One.", "Two."])
         self.assertIsNone(data["news"][0]["image"])
-        self.assertEqual(data["loyalty"]["stampsRequired"], 10)
+        self.assertEqual(data["loyalty"]["stampsRequired"], 8)
 
     def test_loyalty_shape(self):
         program = LoyaltyProgram.load()

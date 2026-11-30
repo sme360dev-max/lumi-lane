@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ABOUT, BOOK, HERO, MENU_PAGE, NEWS_PAGE, REWARDS_PAGE, VISIT } from '../../src/data/content';
+import { ABOUT, BOOK, HERO, MENU_PAGE, NEWS_PAGE, VISIT } from '../../src/data/content';
 import { MENU } from '../../src/data/menu';
 import { LOYALTY, NEWS } from '../../src/data/siteContent';
 
@@ -7,11 +7,10 @@ import { LOYALTY, NEWS } from '../../src/data/siteContent';
 const ROUTES = [
   { path: '/', heading: HERO.dishes[0].lines[0] },
   { path: '/menu/', heading: MENU_PAGE.title },
-  { path: '/about/', heading: ABOUT.title },
+  { path: '/about/', heading: ABOUT.title.join(' ') },
   { path: '/visit/', heading: VISIT.title },
   { path: '/book/', heading: BOOK.title },
   { path: '/news/', heading: NEWS_PAGE.title },
-  { path: '/rewards/', heading: REWARDS_PAGE.title },
 ];
 
 /** Fails the test on any console error or uncaught page error. */
