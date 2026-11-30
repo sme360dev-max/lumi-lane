@@ -14,7 +14,15 @@ export const metadata: Metadata = {
   title: { default: 'Lumi Lane · Coffee House & Bar', template: '%s · Lumi Lane' },
   description: DESCRIPTION,
   alternates: { canonical: '/' },
-  icons: { icon: { url: '/favicon.svg', type: 'image/svg+xml' }, apple: '/apple-touch-icon.png' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/icon-512.png', type: 'image/png', sizes: '512x512' },
+    ],
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+  },
   openGraph: {
     type: 'website',
     siteName: 'Lumi Lane',

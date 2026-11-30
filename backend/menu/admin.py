@@ -1,7 +1,12 @@
+from functools import partial
+
 from django import forms
 from django.contrib import admin
 from django.db import models
 from django.db.models import Count
+from django.forms import modelformset_factory
+
+from admin_ui.tabs import QuickTabsMixin
 
 from .models import MenuCategory, MenuItem, MenuSection, PriceOption
 
@@ -93,19 +98,65 @@ class MenuSectionAdmin(admin.ModelAdmin):
 
 
 @admin.register(MenuItem)
-class MenuItemAdmin(admin.ModelAdmin):
-    """The everyday screen: find an item and change its price or availability right in the list."""
+class MenuItemAdmin(QuickTabsMixin, admin.ModelAdmin):
+    """The everyday screen: find an item and change its price or availability right in the list.
+
+    Tabs across the top jump between menu tabs; glass and bottle columns only show where wine is.
+    """
 
     list_display = ("name", "section", "price", "glass_price", "bottle_price", "is_available")
     list_editable = ("price", "glass_price", "bottle_price", "is_available")
-    list_filter = ("section__category", "section", "is_available")
+    list_filter = ("section", "is_available")
     list_select_related = ("section__category",)
     search_fields = ("name", "description", "region")
-    list_per_page = 25
+    list_per_page = 50
+    quick_tab_param = "section__category__id__exact"
     list_title = "Menu items & prices"
     add_label = "Add menu item"
     formfield_overrides = {models.TextField: {"widget": forms.Textarea(attrs={"rows": 3, "cols": 60})}}
     readonly_fields = ("updated_at",)
+
+    def get_quick_tabs(self, request):
+        counts = dict(MenuItem.objects.values_list("section__category").annotate(n=Count("id")))
+        return [(c.pk, c.name, counts.get(c.pk, 0)) for c in MenuCategory.objects.all()]
+
+    def get_list_display(self, request):
+        category = request.GET.get(self.quick_tab_param)
+        sections = MenuSection.objects.filter(category_id=category) if category and category.isdigit() else None
+        if sections is None:
+            return self.list_display
+        kinds = set(sections.values_list("kind", flat=True))
+        columns = ["name", "section"]
+        if kinds - {MenuSection.Kind.WINE, MenuSection.Kind.ACAI}:
+            columns.append("price")
+        if MenuSection.Kind.WINE in kinds:
+            columns += ["glass_price", "bottle_price"]
+        return (*columns, "is_available")
+
+    def get_list_editable(self, request):
+        shown = set(self.get_list_display(request))
+        return tuple(f for f in self.list_editable if f in shown)
+
+    # Only the price columns on screen are editable, so a hidden column is never posted back blank.
+    # (Both methods below mirror Django's own, with the per-request list instead of self.list_editable.)
+    def get_changelist_instance(self, request):
+        list_display = self.get_list_display(request)
+        list_display_links = self.get_list_display_links(request, list_display)
+        if self.get_actions(request):
+            list_display = ["action_checkbox", *list_display]
+        ChangeList = self.get_changelist(request)
+        return ChangeList(
+            request, self.model, list_display, list_display_links, self.get_list_filter(request),
+            self.date_hierarchy, self.get_search_fields(request), self.get_list_select_related(request),
+            self.list_per_page, self.list_max_show_all, self.get_list_editable(request), self,
+            self.get_sortable_by(request), self.search_help_text,
+        )
+
+    def get_changelist_formset(self, request, **kwargs):
+        defaults = {"formfield_callback": partial(self.formfield_for_dbfield, request=request), **kwargs}
+        return modelformset_factory(
+            self.model, self.get_changelist_form(request), extra=0, fields=self.get_list_editable(request), **defaults
+        )
 
     def get_fieldsets(self, request, obj=None):
         return (

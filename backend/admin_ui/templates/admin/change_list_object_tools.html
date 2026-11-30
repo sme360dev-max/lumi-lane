@@ -14,4 +14,15 @@
     <a href="{% add_preserved_filters add_url is_popup to_field %}" class="addlink">{% if cl.model_admin.add_label %}{{ cl.model_admin.add_label }}{% else %}Add {{ cl.opts.verbose_name }}{% endif %}</a>
   </li>
   {% endif %}
+  {% for tool in extra_tools %}
+  <li>
+    {% if tool.post %}
+      <form method="post" action="{{ tool.url }}" class="hv-tool-form">{% csrf_token %}
+        <button type="submit" class="hv-tool-btn">{{ tool.label }}</button>
+      </form>
+    {% else %}
+      <a href="{{ tool.url }}" class="hv-tool-btn"{% if tool.external %} target="_blank" rel="noopener"{% endif %}>{{ tool.label }}</a>
+    {% endif %}
+  </li>
+  {% endfor %}
 {% endblock %}

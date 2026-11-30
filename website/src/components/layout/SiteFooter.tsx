@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { BUSINESS } from '@/data/business';
 import { FOOTER } from '@/data/content';
-import { PRIMARY_NAV } from '@/data/navigation';
+import { FOOTER_NAV } from '@/data/navigation';
 import { SocialIcon } from './SocialIcon';
 
 export function SiteFooter() {
@@ -19,7 +19,7 @@ export function SiteFooter() {
         <div className="mt-20 grid grid-cols-2 gap-x-8 gap-y-14 text-center sm:gap-y-16 md:grid-cols-4 md:text-left">
           <div>
             <nav aria-label="Footer" className="flex flex-col gap-3">
-              {PRIMARY_NAV.map((item) => (
+              {FOOTER_NAV.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}

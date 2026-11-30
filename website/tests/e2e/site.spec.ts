@@ -1,12 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ABOUT, BOOK, HERO, MENU_PAGE, NEWS_PAGE, REWARDS_PAGE, VISIT } from '../../src/data/content';
 import { MENU } from '../../src/data/menu';
+import { LOYALTY, NEWS } from '../../src/data/siteContent';
 
+// Headings come from the content snapshot, so a wording change in the admin does not break the tests.
 const ROUTES = [
-  { path: '/', heading: /Espresso\. Milk\./ },
-  { path: '/menu/', heading: 'Brunch, coffee & everything in between.' },
-  { path: '/about/', heading: 'A coffee house with a long table.' },
-  { path: '/visit/', heading: 'Come for the coffee, stay for the vibe.' },
-  { path: '/book/', heading: 'Keep a seat for you.' },
+  { path: '/', heading: HERO.dishes[0].lines[0] },
+  { path: '/menu/', heading: MENU_PAGE.title },
+  { path: '/about/', heading: ABOUT.title },
+  { path: '/visit/', heading: VISIT.title },
+  { path: '/book/', heading: BOOK.title },
+  { path: '/news/', heading: NEWS_PAGE.title },
+  { path: '/rewards/', heading: REWARDS_PAGE.title },
 ];
 
 /** Fails the test on any console error or uncaught page error. */
@@ -17,12 +22,13 @@ function watchConsole(page: Page) {
   return errors;
 }
 
-// The menu page loads the live menu from Django; answer with the built-in snapshot so these
+// Menu, news and rewards load live from Django; answer with the built-in snapshots so these
 // tests never depend on a running backend (or log a failed request as a console error).
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/menu/', (route) =>
-    route.fulfill({ json: { categories: MENU }, headers: { 'access-control-allow-origin': '*' } }),
-  );
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.route('**/api/menu/', (route) => route.fulfill({ json: { categories: MENU }, headers: cors }));
+  await page.route('**/api/news/', (route) => route.fulfill({ json: { news: NEWS }, headers: cors }));
+  await page.route('**/api/loyalty/', (route) => route.fulfill({ json: { loyalty: LOYALTY }, headers: cors }));
 });
 
 const noHorizontalOverflow = async (page: Page) =>

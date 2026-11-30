@@ -22,6 +22,12 @@ AREAS = (
         ("menu", "priceoption", "Açai price table", "Size and service prices shared by all açai bowls."),
         ("menu", "menucategory", "Menu tabs", "Brunch, Açai, Coffee & Drinks, Bar."),
     )),
+    ("Website", (
+        ("content", "sitetext", "Page text", "Headlines, intros and venue details shown on the website."),
+        ("content", "newspost", "News & stories", "Posts on the News page: new dishes, events, offers, press."),
+        ("content", "loyaltyprogram", "Loyalty programme", "How many stamps fill a card and what the reward is."),
+        ("content", "loyaltymilestone", "Loyalty bonus rewards", "Smaller treats part-way along the stamp card."),
+    )),
     ("Team", (
         ("auth", "user", "Staff accounts", "Who can sign in to this admin."),
         ("auth", "group", "Roles & permissions", "Roles such as Manager or Front of house."),

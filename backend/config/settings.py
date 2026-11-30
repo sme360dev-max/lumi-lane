@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "bookings",
     "menu",
+    "content",
     "staff",  # last: fills preset roles once every app's permissions exist
 ]
 
@@ -107,6 +108,10 @@ BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 PUBLIC_BACKEND_URL = os.getenv("PUBLIC_BACKEND_URL", "")
 PUBLIC_BACKEND_URL = PUBLIC_BACKEND_URL.rstrip("/")
+# The public website, for "Open website" links in the admin. Defaults to the first CORS origin.
+PUBLIC_WEBSITE_URL = (os.getenv("PUBLIC_WEBSITE_URL", "") or (CORS_ALLOWED_ORIGINS[:1] or [""])[0]).rstrip("/")
+# Cloudflare Pages deploy hook: saving page text, news or the loyalty programme rebuilds the website.
+WEBSITE_DEPLOY_HOOK_URL = os.getenv("WEBSITE_DEPLOY_HOOK_URL", "").strip()
 if not DEBUG:
     missing = [
         name for name, value in {

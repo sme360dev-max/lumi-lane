@@ -618,3 +618,387 @@
     background: var(--hv-accent-soft);
     color: var(--hv-text);
 }
+
+/* ==================================================================
+   New brand mark (the arched window emblem) and the Website area.
+   ================================================================== */
+
+/* The emblem is tall and line-drawn: no coloured tile behind it. */
+.hv-brand-mark {
+    width: 2.1rem;
+    height: 2.75rem;
+    border-radius: 0;
+    background: none;
+}
+
+.hv-brand-mark img {
+    height: 2.75rem;
+}
+
+.hv-login-brand img {
+    height: clamp(7rem, 18vh, 10rem);
+}
+
+.hv-login-mobile-logo {
+    height: 3.4rem;
+}
+
+/* Quick tabs above a list (page text by page, news by type, menu by tab). */
+.hv-quick-tabs {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    margin: 0 0 0.9rem;
+    padding: 0.25rem;
+    border-radius: var(--hv-radius-sm);
+    background: var(--hv-bg);
+    box-shadow: inset 0 0 0 1px var(--hv-line);
+}
+
+.hv-admin .hv-quick-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: none;
+    padding: 0.45rem 0.85rem;
+    border-radius: calc(var(--hv-radius-sm) - 0.15rem);
+    color: var(--hv-muted);
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.hv-admin .hv-quick-tabs a:hover {
+    background: var(--hv-surface);
+    color: var(--hv-text);
+}
+
+.hv-admin .hv-quick-tabs a.is-active {
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    box-shadow: var(--hv-shadow-sm), inset 0 0 0 1px var(--hv-line-strong);
+}
+
+.hv-quick-tabs span {
+    min-width: 1.35rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: var(--hv-line);
+    color: var(--hv-muted);
+    font-size: 0.72rem;
+    line-height: 1.35rem;
+    text-align: center;
+}
+
+.hv-quick-tabs a.is-active span {
+    background: var(--hv-accent-soft);
+    color: var(--hv-accent-text);
+}
+
+/* Secondary buttons beside "Add …" (Open website, Update website now). */
+.hv-tool-form {
+    margin: 0;
+}
+
+.hv-admin .object-tools .hv-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--hv-line-strong);
+    border-radius: var(--hv-radius-sm);
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.hv-admin .object-tools .hv-tool-btn:hover {
+    background: var(--hv-bg);
+    color: var(--hv-text);
+}
+
+.hv-chip-muted {
+    background: var(--hv-quiet-bg);
+    color: var(--hv-quiet-fg);
+}
+
+/* Page text: the wording is the point of the row, so it gets the width. */
+.model-sitetext #result_list .field-where {
+    width: 28%;
+    min-width: 12rem;
+}
+
+.model-sitetext #result_list .field-value {
+    width: 62%;
+}
+
+.model-sitetext #result_list .field-state {
+    width: 6.5rem;
+    text-align: right;
+}
+
+.hv-admin #result_list textarea.hv-text-cell {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.5rem;
+    resize: vertical;
+    line-height: 1.5;
+    field-sizing: content;
+}
+
+/* News list: a small photo beside the title. */
+.hv-news-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-width: 16rem;
+}
+
+.hv-news-thumb {
+    flex: none;
+    width: 4.25rem;
+    height: 3rem;
+    border-radius: 0.5rem;
+    object-fit: cover;
+    background: var(--hv-bg);
+    box-shadow: inset 0 0 0 1px var(--hv-line);
+}
+
+.hv-news-thumb-empty {
+    display: block;
+    background: url("../img/logo-mark.svg") center / auto 70% no-repeat, var(--hv-bg);
+    opacity: 0.55;
+}
+
+.hv-news-cover {
+    display: block;
+    max-width: min(100%, 26rem);
+    border-radius: 0.75rem;
+    box-shadow: var(--hv-shadow);
+}
+
+/* Loyalty: a preview of the stamp card as guests see it. */
+.hv-stampcard {
+    max-width: 34rem;
+    padding: 1.1rem 1.2rem 1rem;
+    border-radius: 1rem;
+    background:
+        url("../img/logo-mark-light.svg") right 1.1rem top 0.9rem / auto 3.2rem no-repeat,
+        linear-gradient(135deg, #2c342a, #1f251d);
+    color: #faeddd;
+    box-shadow: var(--hv-shadow);
+}
+
+.hv-stampcard.is-paused {
+    filter: grayscale(0.85);
+    opacity: 0.75;
+}
+
+.hv-stampcard-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding-right: 3rem;
+}
+
+.hv-stampcard-head strong {
+    font-family: var(--font-family-display);
+    font-size: 1.25rem;
+}
+
+.hv-stampcard-head span {
+    color: #dacdb5;
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.hv-admin ol.hv-stamps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
+    gap: 0.5rem;
+    margin: 1rem 0 0.85rem;
+    padding: 0;
+    list-style: none;
+}
+
+.hv-admin ol.hv-stamps li {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    margin: 0;
+    padding: 0;
+    border: 1.5px dashed rgba(218, 205, 181, 0.55);
+    border-radius: 50%;
+    color: #dacdb5;
+    font-size: 0.8rem;
+    font-weight: 600;
+    list-style: none;
+}
+
+.hv-admin ol.hv-stamps li.hv-stamp-bonus {
+    border-style: solid;
+    border-color: #dacdb5;
+    background: rgba(218, 205, 181, 0.16);
+}
+
+.hv-admin ol.hv-stamps li.hv-stamp-reward {
+    border: none;
+    background: var(--hv-accent);
+    color: #fff;
+    font-size: 1rem;
+}
+
+.hv-stampcard-foot {
+    margin: 0;
+    color: rgba(250, 237, 221, 0.82);
+    font-size: 0.86rem;
+}
+
+/* Overview: the website panel under the two main panels. */
+.hv-site-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+}
+
+.hv-admin .hv-site-facts > a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.9rem 1rem;
+    border-radius: 0.8rem;
+    background: var(--hv-bg);
+    box-shadow: inset 0 0 0 1px var(--hv-line);
+    color: var(--hv-text);
+    text-decoration: none;
+}
+
+.hv-admin .hv-site-facts > a:hover {
+    box-shadow: inset 0 0 0 1px var(--hv-accent), var(--hv-shadow-sm);
+    color: var(--hv-text);
+}
+
+.hv-site-facts small {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--hv-muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.hv-site-facts strong {
+    font-family: var(--font-family-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.hv-site-facts span {
+    color: var(--hv-muted);
+    font-size: 0.82rem;
+}
+
+.hv-dash-wide {
+    margin-top: 1.25rem;
+}
+
+/* Booking form: one row of status buttons above the tabs. */
+.hv-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--hv-radius-sm);
+    background: var(--hv-surface);
+    box-shadow: inset 0 0 0 1px var(--hv-line), var(--hv-shadow-sm);
+}
+
+.hv-status-bar > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 auto 0 0;
+    color: var(--hv-muted);
+    font-size: 0.88rem;
+}
+
+.hv-admin .hv-status-bar button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.3rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--hv-line-strong);
+    border-radius: var(--hv-radius-sm);
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hv-admin .hv-status-bar button:hover {
+    background: var(--hv-bg);
+}
+
+.hv-admin .hv-status-bar button.is-go {
+    border-color: var(--hv-good-fg);
+    background: var(--hv-good-bg);
+    color: var(--hv-good-fg);
+}
+
+.hv-admin .hv-status-bar button.is-stop {
+    color: var(--hv-bad-fg);
+}
+
+.hv-admin .hv-status-bar button[disabled] {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* Lists edited in place (prices, page text): the Save button stays in reach,
+   and lights up once something has changed. */
+.hv-admin #changelist-form .paginator:has(input[name="_save"]) {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border-radius: var(--hv-radius-sm);
+    background: var(--hv-surface);
+    box-shadow: inset 0 0 0 1px var(--hv-line), var(--hv-shadow);
+}
+
+.hv-admin #changelist-form .paginator input[name="_save"] {
+    margin-left: auto;
+}
+
+.hv-dirty-note {
+    display: none;
+    color: var(--hv-warn-fg);
+    font-weight: 600;
+    font-size: 0.86rem;
+}
+
+.hv-admin #changelist-form.is-dirty .hv-dirty-note {
+    display: inline;
+}
+
+.hv-admin #changelist-form.is-dirty .paginator:has(input[name="_save"]) {
+    box-shadow: inset 0 0 0 1.5px var(--hv-accent), var(--hv-shadow);
+}

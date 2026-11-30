@@ -14,7 +14,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="NONE,NOARCHIVE">
 <script src="{% static 'admin_ui/js/admin-theme.js' %}"></script>
+<link rel="icon" href="{% static 'admin_ui/img/favicon.ico' %}" sizes="any">
 <link rel="icon" type="image/svg+xml" href="{% static 'admin_ui/img/favicon.svg' %}">
+<link rel="apple-touch-icon" href="{% static 'admin_ui/img/apple-touch-icon.png' %}">
 <link rel="stylesheet" href="{% static 'admin_ui/css/admin.css' %}">
 <link rel="stylesheet" href="{% static 'admin_ui/css/lumi.css' %}">
 <script src="{% static 'admin_ui/js/admin.js' %}" defer></script>
@@ -22,8 +24,8 @@
 <body class="hv-admin hv-login hv-login-single">
   <main class="hv-login-panel" id="content-start">
     <div class="hv-login-top">
-      <img class="hv-login-mobile-logo hv-show-light" src="{% static 'admin_ui/img/logo.svg' %}" alt="Lumi Lane">
-      <img class="hv-login-mobile-logo hv-show-dark" src="{% static 'admin_ui/img/logo-light.svg' %}" alt="Lumi Lane">
+      <img class="hv-login-mobile-logo hv-show-light" src="{% static 'admin_ui/img/logo-mark.svg' %}" alt="Lumi Lane">
+      <img class="hv-login-mobile-logo hv-show-dark" src="{% static 'admin_ui/img/logo-mark-light.svg' %}" alt="Lumi Lane">
       <button type="button" class="hv-icon-btn hv-theme-toggle" data-hv-theme-toggle
               aria-label="Toggle light or dark theme" title="Toggle theme">
         {% icon 'moon' 'hv-show-light' %}{% icon 'sun' 'hv-show-dark' %}

@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.http import HttpResponseRedirect
 from django.utils.formats import date_format, time_format
 from django.utils.html import format_html
 
@@ -27,9 +28,33 @@ def resend_failed_notifications(modeladmin, request, queryset):
         modeladmin.message_user(request, f"Resent {sent} of {len(failed)} failed notifications.", level)
 
 
+def _status_action(status, description):
+    @admin.action(description=description, permissions=("change",))
+    def action(modeladmin, request, queryset):
+        count = queryset.exclude(status=status).update(status=status)
+        label = BookingRequest.Status(status).label.lower()
+        modeladmin.message_user(request, f"Marked {count} request{'s' if count != 1 else ''} as {label}.", messages.SUCCESS)
+
+    action.__name__ = f"mark_{status}"
+    return action
+
+
+mark_contacted = _status_action(BookingRequest.Status.CONTACTED, "Mark selected as contacted")
+mark_confirmed = _status_action(BookingRequest.Status.CONFIRMED, "Mark selected as confirmed")
+mark_cancelled = _status_action(BookingRequest.Status.CANCELLED, "Mark selected as cancelled")
+
+# (status, button label, css class) for the row of buttons on an open request.
+STATUS_BUTTONS = (
+    (BookingRequest.Status.CONTACTED, "Contacted guest", ""),
+    (BookingRequest.Status.CONFIRMED, "Confirm", "is-go"),
+    (BookingRequest.Status.CANCELLED, "Cancel booking", "is-stop"),
+    (BookingRequest.Status.NEW, "Back to new", ""),
+)
+
+
 @admin.register(BookingRequest)
 class BookingRequestAdmin(admin.ModelAdmin):
-    actions = (resend_failed_notifications,)
+    actions = (mark_confirmed, mark_contacted, mark_cancelled, resend_failed_notifications)
     add_label = "Add a phone booking"
     list_display = ("guest_summary", "visit_summary", "party_size", "status_badge", "email_badge")
     list_display_links = ("guest_summary",)
@@ -40,10 +65,31 @@ class BookingRequestAdmin(admin.ModelAdmin):
     list_per_page = 30
     readonly_fields = ("request_id", "submitted_at", "notification_status")
     fieldsets = (
-        ("Guest details", {"fields": ("name", "email", "phone", "guests")}),
-        ("Reservation", {"fields": (("date", "time"), "status", "notes")}),
+        ("Reservation", {"fields": (("date", "time"), "guests", "status", "notes")}),
+        ("Guest details", {"fields": ("name", "email", "phone")}),
         ("Request tracking", {"fields": ("request_id", "notification_status", "submitted_at")}),
     )
+
+    def save_model(self, request, obj, form, change):
+        status = request.POST.get("_status")
+        if change and status in BookingRequest.Status.values:
+            obj.status = status
+        super().save_model(request, obj, form, change)
+
+    def response_change(self, request, obj):
+        if request.POST.get("_status") in BookingRequest.Status.values:
+            self.message_user(request, f"{obj.name}: reservation marked as {obj.get_status_display().lower()}.", messages.SUCCESS)
+            return HttpResponseRedirect(request.get_full_path())
+        return super().response_change(request, obj)
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        obj = self.get_object(request, object_id)
+        extra = {
+            "status_buttons": [(str(v), label, css) for v, label, css in STATUS_BUTTONS],
+            "status_chip": STATUS_CHIPS.get(obj.status, "") if obj else "",
+            "show_save_and_add_another": False,
+        }
+        return super().change_view(request, object_id, form_url, {**(extra_context or {}), **extra})
 
     @admin.display(description="Guest", ordering="name")
     def guest_summary(self, obj):

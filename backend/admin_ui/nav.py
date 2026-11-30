@@ -24,6 +24,7 @@ SECTIONS = (
     (None, ("desk:dashboard",)),
     ("Bookings", ("bookings.bookingrequest",)),
     ("Menu", ("menu.menuitem", "menu.menusection", "menu.menucategory")),
+    ("Website", ("content.sitetext", "content.newspost", "content.loyaltyprogram")),
     ("Team", ("auth.user", "auth.group")),
 )
 
@@ -33,6 +34,9 @@ MODEL_ICONS = {
     "menu.menuitem": "bowl",
     "menu.menusection": "list",
     "menu.menucategory": "layers",
+    "content.sitetext": "edit",
+    "content.newspost": "megaphone",
+    "content.loyaltyprogram": "star",
     "auth.user": "shield-user",
     "auth.group": "users",
 }
@@ -43,6 +47,9 @@ MODEL_LABELS = {
     "menu.menuitem": "Items & prices",
     "menu.menusection": "Sections",
     "menu.menucategory": "Menu tabs",
+    "content.sitetext": "Page text",
+    "content.newspost": "News & stories",
+    "content.loyaltyprogram": "Loyalty programme",
     "auth.user": "Staff accounts",
     "auth.group": "Roles & permissions",
 }

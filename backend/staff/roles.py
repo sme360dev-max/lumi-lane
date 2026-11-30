@@ -11,14 +11,16 @@ from .permissions import managed_permissions, split
 
 ALL = ("view", "add", "change", "delete")
 MENU = ("menuitem", "menusection", "priceoption", "menucategory")
+WEBSITE = ("sitetext", "newspost", "loyaltyprogram", "loyaltymilestone")
 
 # name -> (description, {(app, model): actions})
 ROLES = {
     "Manager": (
-        "Runs the venue: bookings, the whole menu, and staff accounts. Cannot delete accounts or change roles.",
+        "Runs the venue: bookings, the menu, website content and staff accounts. Cannot delete accounts or change roles.",
         {
             ("bookings", "bookingrequest"): ALL,
             **{("menu", m): ALL for m in MENU},
+            **{("content", m): ALL for m in WEBSITE},
             ("auth", "user"): ("view", "add", "change"),
             ("auth", "group"): ("view",),
         },
@@ -28,13 +30,15 @@ ROLES = {
         {
             ("bookings", "bookingrequest"): ("view", "add", "change"),
             ("menu", "menuitem"): ("view",),
+            **{("content", m): ("view",) for m in WEBSITE},
         },
     ),
     "Menu editor": (
-        "Keeps the menu current: prices, sold-out items, new dishes and sections. Can see bookings.",
+        "Keeps the menu and website current: prices, sold-out items, page text, news and rewards. Can see bookings.",
         {
             ("bookings", "bookingrequest"): ("view",),
             **{("menu", m): ALL for m in MENU},
+            **{("content", m): ALL for m in WEBSITE},
         },
     ),
     "View only": (
@@ -42,6 +46,7 @@ ROLES = {
         {
             ("bookings", "bookingrequest"): ("view",),
             **{("menu", m): ("view",) for m in MENU},
+            **{("content", m): ("view",) for m in WEBSITE},
         },
     ),
 }

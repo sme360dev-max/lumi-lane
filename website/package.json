@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/fetch-menu.mjs",
+    "prebuild": "node scripts/fetch-menu.mjs && node scripts/fetch-content.mjs",
     "build": "next build",
     "menu:pull": "node scripts/fetch-menu.mjs",
     "start": "serve out -l 3000",
@@ -15,7 +15,8 @@
     "test:unit": "node --test \"tests/unit/*.test.ts\"",
     "test": "npm run test:unit && npm run test:e2e",
     "check": "npm run typecheck && npm run lint && npm run test:unit && npm run build",
-    "postbuild": "node scripts/flatten-rsc.mjs"
+    "postbuild": "node scripts/flatten-rsc.mjs",
+    "content:pull": "node scripts/fetch-content.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",

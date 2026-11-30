@@ -9,12 +9,13 @@
 
 {% block content %}
 {% booking_dashboard_counts as counts %}
+{% website_dashboard as site %}
 <div class="hv-page">
   <header class="hv-hero">
     <div class="hv-hero-text">
       <p class="hv-eyebrow">{% today_label %} · Adelaide</p>
       <h1>{% greeting %}, {% firstof user.first_name user.get_username %}</h1>
-      <p class="hv-lead">Table requests, the menu and your team, all in one place.</p>
+      <p class="hv-lead">Table requests, the menu, the website and your team, all in one place.</p>
     </div>
     <div class="hv-hero-actions">
       {% if perms.bookings.view_bookingrequest %}
@@ -84,6 +85,9 @@
         {% if perms.menu.change_menuitem %}
           <li><a href="{% url 'admin:menu_menuitem_changelist' %}">{% icon 'tag' %}<span><strong>Change prices</strong><small>Edit prices or mark items sold out</small></span></a></li>
         {% endif %}
+        {% if perms.content.add_newspost %}
+          <li><a href="{% url 'admin:content_newspost_add' %}">{% icon 'megaphone' %}<span><strong>Write a news post</strong><small>A new dish, an event, an offer or press</small></span></a></li>
+        {% endif %}
         {% if perms.auth.view_user %}
           <li><a href="{% url 'admin:auth_user_changelist' %}">{% icon 'users' %}<span><strong>Staff accounts</strong><small>Who can sign in, and their roles</small></span></a></li>
         {% endif %}
@@ -93,5 +97,34 @@
       </ul>
     </section>
   </div>
+
+  {% if site and perms.content.view_sitetext or site and perms.content.view_newspost or site and perms.content.view_loyaltyprogram %}
+  <section class="hv-dash-panel hv-dash-wide" aria-labelledby="hv-site-title">
+    <header><h2 id="hv-site-title">Website</h2></header>
+    <div class="hv-site-facts">
+      {% if perms.content.view_newspost %}
+        <a href="{% url 'admin:content_newspost_changelist' %}">
+          <small>{% icon 'megaphone' %}News &amp; stories</small>
+          <strong>{{ site.news_live }} live{% if site.news_scheduled %} · {{ site.news_scheduled }} scheduled{% endif %}</strong>
+          <span>{% if site.latest %}Latest: {{ site.latest.title|truncatechars:48 }}{% else %}No posts yet. Write the first one.{% endif %}</span>
+        </a>
+      {% endif %}
+      {% if perms.content.view_loyaltyprogram %}
+        <a href="{% url 'admin:content_loyaltyprogram_changelist' %}">
+          <small>{% icon 'star' %}Loyalty programme</small>
+          <strong>{% if site.loyalty.is_active %}{{ site.loyalty.stamps_required }} stamps → reward{% else %}Paused{% endif %}</strong>
+          <span>{{ site.loyalty.reward_title|truncatechars:52 }}</span>
+        </a>
+      {% endif %}
+      {% if perms.content.view_sitetext %}
+        <a href="{% url 'admin:content_sitetext_changelist' %}">
+          <small>{% icon 'edit' %}Page text</small>
+          <strong>{{ site.texts_edited }} of {{ site.texts_total }} edited</strong>
+          <span>Headlines, intros, opening hours, phone</span>
+        </a>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

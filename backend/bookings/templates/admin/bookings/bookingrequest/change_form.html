@@ -1,0 +1,32 @@
+{% extends "admin/change_form.html" %}
+{% load admin_ui %}
+{% comment %}
+  A reservation opened from the list: its title says who and when, and one row of
+  buttons changes the status (saving any edits in the form at the same time).
+{% endcomment %}
+
+{% block content_title %}
+  {% if original %}
+    <h1>{{ original.name }}</h1>
+    <h2>{{ original.date|date:"l j F Y" }} · {{ original.time|time:"g:i A" }} · {{ original.guests }} guest{{ original.guests|pluralize }}</h2>
+  {% else %}
+    <h1>{{ title }}</h1>
+  {% endif %}
+{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
+{% block form_top %}
+  {% if original and has_change_permission %}
+    <div class="hv-status-bar" role="group" aria-label="Reservation status">
+      <p>Status
+        <span class="hv-chip {{ status_chip }}">{{ original.get_status_display }}</span>
+        {% if original.phone %}<a href="tel:{{ original.phone }}">{% icon 'smartphone' %}{{ original.phone }}</a>{% endif %}
+      </p>
+      {% for value, label, css in status_buttons %}
+        <button type="submit" name="_status" value="{{ value }}" class="{{ css }}"{% if original.status == value %} disabled{% endif %}>
+          {% if value == 'confirmed' %}{% icon 'check' %}{% elif value == 'cancelled' %}{% icon 'x' %}{% elif value == 'contacted' %}{% icon 'smartphone' %}{% else %}{% icon 'refresh' %}{% endif %}{{ label }}
+        </button>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

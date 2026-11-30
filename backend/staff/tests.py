@@ -12,7 +12,10 @@ class RoleTests(TestCase):
             self.assertTrue(Group.objects.get(name=name).permissions.exists(), name)
         foh = Group.objects.get(name="Front of house")
         codes = set(foh.permissions.values_list("codename", flat=True))
-        self.assertEqual(codes, {"view_bookingrequest", "add_bookingrequest", "change_bookingrequest", "view_menuitem"})
+        self.assertEqual(codes, {
+            "view_bookingrequest", "add_bookingrequest", "change_bookingrequest", "view_menuitem",
+            "view_sitetext", "view_newspost", "view_loyaltyprogram", "view_loyaltymilestone",
+        })
 
     def test_existing_role_is_not_overwritten(self):
         from .roles import create_default_roles
@@ -37,7 +40,7 @@ class PermissionNameTests(TestCase):
 
     def test_every_admin_model_is_covered(self):
         # 7 models x view/add/change/delete
-        self.assertEqual(managed_permissions().count(), 28)
+        self.assertEqual(managed_permissions().count(), 44)
 
 
 class StaffAdminTests(TestCase):

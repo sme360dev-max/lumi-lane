@@ -1105,8 +1105,36 @@
         }
     }
 
+    /* A list edited in place (prices, page text): say when there are unsaved
+       changes, and ask before leaving the page with them. */
+    function wireListEdits() {
+        var form = document.getElementById("changelist-form");
+        if (!form || !form.querySelector('input[name="_save"]')) return;
+        var save = form.querySelector('input[name="_save"]');
+        var note = document.createElement("span");
+        note.className = "hv-dirty-note";
+        note.textContent = "Unsaved changes";
+        save.parentNode.insertBefore(note, save);
+        var dirty = false;
+        form.addEventListener("input", function (event) {
+            if (!event.target.closest("#result_list")) return;
+            dirty = true;
+            form.classList.add("is-dirty");
+        });
+        form.addEventListener("submit", function () {
+            dirty = false;
+        });
+        window.addEventListener("beforeunload", function (event) {
+            if (dirty) {
+                event.preventDefault();
+                event.returnValue = "";
+            }
+        });
+    }
+
     ready(function () {
         wireTheme();
+        wireListEdits();
         wireMenu();
         wireUserMenu();
         wirePalette();

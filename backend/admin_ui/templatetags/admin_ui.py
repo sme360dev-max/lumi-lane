@@ -102,3 +102,27 @@ def booking_dashboard_counts():
         }
     except Exception:
         return {"new": 0, "today": 0, "email_issues": 0, "sold_out": 0, "upcoming": []}
+
+
+@register.simple_tag
+def website_dashboard():
+    """Website content at a glance: live news, edited wording and the loyalty card."""
+    try:
+        from django.db.models import F
+
+        from content.models import LoyaltyProgram, NewsPost, SiteText
+
+        now = timezone.now()
+        live = NewsPost.objects.filter(is_published=True, published_at__lte=now)
+        latest = live.defer("cover").order_by("-published_at").first()
+        program = LoyaltyProgram.load()
+        return {
+            "news_live": live.count(),
+            "news_scheduled": NewsPost.objects.filter(is_published=True, published_at__gt=now).count(),
+            "latest": latest,
+            "texts_edited": SiteText.objects.exclude(value=F("default_value")).count(),
+            "texts_total": SiteText.objects.count(),
+            "loyalty": program,
+        }
+    except Exception:
+        return {}
