@@ -27,8 +27,10 @@
 {% block extrastyle %}{% endblock %}
 <link rel="stylesheet" href="{% static 'admin_ui/css/admin.css' %}">
 <link rel="stylesheet" href="{% static 'admin_ui/css/lumi.css' %}">
+<link rel="stylesheet" href="{% static 'admin_ui/css/easy.css' %}">
 {% block extrahead %}{% endblock %}
 <script src="{% static 'admin_ui/js/admin.js' %}" defer></script>
+<script src="{% static 'admin_ui/js/easy.js' %}" defer></script>
 </head>
 
 <body class="hv-admin {% if is_popup %}popup {% endif %}{% block bodyclass %}{% endblock %}"
@@ -94,7 +96,7 @@
         <nav class="hv-crumbs" aria-label="Breadcrumbs">
           {% block breadcrumbs %}
             <div class="breadcrumbs">
-              <a href="{% url 'admin:index' %}">Overview</a>
+              <a href="{% url 'admin:index' %}">Home</a>
               {% if title %} &rsaquo; {{ title }}{% endif %}
             </div>
           {% endblock %}
@@ -159,8 +161,13 @@
       {% block messages %}{% include "admin/includes/hv_messages.html" %}{% endblock messages %}
       <div id="content" class="{% block coltype %}colM{% endblock %}">
         {% block pretitle %}{% endblock %}
-        {% block content_title %}{% if cl %}<h1>{{ cl.model_admin.list_title|default:cl.opts.verbose_name_plural|capfirst }}</h1>{% elif title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
-        {% block content_subtitle %}{% if subtitle %}<h2>{{ subtitle }}</h2>{% endif %}{% endblock %}
+        {% comment %}
+          Lists say what the page is for in one line (ModelAdmin.list_intro).
+          An open record is titled by its own name, with what kind of record it
+          is above it, instead of Django's "Change table request".
+        {% endcomment %}
+        {% block content_title %}{% if cl %}<h1>{{ cl.model_admin.list_title|default:cl.opts.verbose_name_plural|capfirst }}</h1>{% if cl.model_admin.list_intro %}<p class="hv-page-intro">{{ cl.model_admin.list_intro }}</p>{% endif %}{% elif original and subtitle %}<p class="hv-kicker">{{ opts.verbose_name|capfirst }}</p><h1>{{ subtitle }}</h1>{% elif add and opts %}<h1>{% if adminform.model_admin.add_title %}{{ adminform.model_admin.add_title }}{% else %}New {{ opts.verbose_name|lower }}{% endif %}</h1>{% elif title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
+        {% block content_subtitle %}{% if subtitle and not original %}<h2>{{ subtitle }}</h2>{% endif %}{% endblock %}
         {% block content %}
           {% block object-tools %}{% endblock %}
           {{ content }}

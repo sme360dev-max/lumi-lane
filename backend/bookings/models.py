@@ -35,4 +35,7 @@ class BookingRequest(models.Model):
         verbose_name_plural = "Table requests"
 
     def __str__(self):
-        return f"{self.name} · {self.date:%d/%m/%Y} {self.time:%H:%M} ({self.guests} {'guest' if self.guests == 1 else 'guests'})"
+        # Read by people (page titles, "Delete …?"), so in words: "Sam Lee · Thu 3 Dec, 12:30 PM · 2 guests".
+        hour = self.time.hour % 12 or 12
+        when = f"{self.date:%a} {self.date.day} {self.date:%b}, {hour}:{self.time:%M} {'AM' if self.time.hour < 12 else 'PM'}"
+        return f"{self.name} · {when} · {self.guests} {'guest' if self.guests == 1 else 'guests'}"

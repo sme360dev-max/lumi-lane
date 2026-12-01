@@ -32,6 +32,9 @@ class ClubMemberAdmin(admin.ModelAdmin):
     """Find a card (type or scan its number into search), then stamp it or use a reward."""
 
     list_title = "Coffee Club members"
+    add_title = "New Coffee Club card"
+    list_intro = "Scan or type a card number in the search box to open the card, then press Add a stamp or Use reward."
+    search_placeholder = "Scan or type a card number, or search by name or phone"
     add_label = "Add a card for a guest"
     list_display = ("member", "code", "progress", "rewards", "joined")
     list_display_links = ("member",)

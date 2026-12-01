@@ -10,7 +10,8 @@
     <h1>{{ original.name }}</h1>
     <h2>{{ original.date|date:"l j F Y" }} · {{ original.time|time:"g:i A" }} · {{ original.guests }} guest{{ original.guests|pluralize }}</h2>
   {% else %}
-    <h1>{{ title }}</h1>
+    <h1>New phone booking</h1>
+    <h2>Fill in the reservation and how to reach the guest, then press Save.</h2>
   {% endif %}
 {% endblock %}
 {% block content_subtitle %}{% endblock %}

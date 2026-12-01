@@ -1,0 +1,37 @@
+{% extends "admin/delete_selected_confirmation.html" %}
+{% load l10n admin_ui %}
+{% comment %}"Delete these?" for several records ticked on a list, in plain words.{% endcomment %}
+{% block content_title %}<h1>Delete {{ queryset|length }} {{ objects_name }}?</h1>{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
+{% block content %}
+{% if perms_lacking or protected %}
+  <div class="hv-confirm-card is-blocked">
+    {% icon 'alert' 'hv-confirm-icon' %}
+    <p><strong>These can’t be deleted yet.</strong></p>
+    <p>{% if protected %}Other records still use them. Remove or change those first.{% else %}They are linked to records your account can’t remove. Ask a manager.{% endif %}</p>
+    <details class="hv-confirm-more" open><summary>Show the linked records</summary><ul>{% if protected %}{{ protected|unordered_list }}{% else %}{{ perms_lacking|unordered_list }}{% endif %}</ul></details>
+    <p class="hv-confirm-buttons"><a href="#" class="button cancel-link">Go back</a></p>
+  </div>
+{% else %}
+  <form method="post" class="hv-confirm-card">{% csrf_token %}
+    {% icon 'trash' 'hv-confirm-icon' %}
+    <p><strong>{{ queryset|length }} {{ objects_name }} will be removed for good.</strong></p>
+    <p>This can’t be undone.</p>
+    <ul class="hv-confirm-names">
+      {% for obj in queryset|slice:":8" %}<li>{{ obj }}</li>{% endfor %}
+      {% if queryset|length > 8 %}<li>…and {{ queryset|length|add:"-8" }} more</li>{% endif %}
+    </ul>
+    <details class="hv-confirm-more"><summary>Show everything that will be removed</summary>
+      {% for deletable_object in deletable_objects %}<ul>{{ deletable_object|unordered_list }}</ul>{% endfor %}
+    </details>
+    {% for obj in queryset %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk|unlocalize }}">{% endfor %}
+    <input type="hidden" name="action" value="delete_selected">
+    <input type="hidden" name="post" value="yes">
+    <p class="hv-confirm-buttons">
+      <a href="#" class="button cancel-link">No, keep them</a>
+      <input type="submit" value="Yes, delete {{ queryset|length }}">
+    </p>
+  </form>
+{% endif %}
+{% endblock %}

@@ -63,6 +63,9 @@ class StaffUserAdmin(UserAdmin):
     add_form = StaffCreationForm
     change_form_template = "admin/auth/user/change_form.html"
     list_title = "Staff accounts"
+    add_title = "New staff account"
+    list_intro = "Everyone who can sign in to this admin. Open a person to change their role, or untick Active to stop them signing in."
+    search_placeholder = "Search by name, username or email"
     add_label = "Add staff account"
     list_display = ("person", "email", "role_list", "access", "last_seen")
     list_display_links = ("person",)
@@ -148,6 +151,8 @@ class RoleForm(forms.ModelForm):
 class RoleAdmin(GroupAdmin):
     form = RoleForm
     list_title = "Roles & permissions"
+    add_title = "New role"
+    list_intro = "What each role can see and change. Give staff a role instead of ticking permissions one by one."
     add_label = "Add role"
     list_display = ("name", "about", "member_count", "permission_count")
     search_fields = ("name",)

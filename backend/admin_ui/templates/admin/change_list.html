@@ -1,0 +1,26 @@
+{% extends "admin/change_list.html" %}
+{% load admin_ui %}
+{% comment %}
+  Django's own list page with two additions for people who are not in it
+  every day: an empty list says so in words (and how to get records back
+  when a search or a tab is hiding them), and the "Action / Go" bar becomes
+  a row of buttons that appears once a record is ticked (admin.js).
+{% endcomment %}
+{% block result_list %}
+  {{ block.super }}
+  {% if not cl.result_count %}
+    <div class="hv-empty-state">
+      {% icon 'search' 'hv-empty-icon' %}
+      {% if cl.query %}
+        <p><strong>Nothing found for “{{ cl.query }}”.</strong></p>
+        <p>Check the spelling, try part of a name or phone number, or <a href="?">show everything</a>.</p>
+      {% elif cl.has_active_filters %}
+        <p><strong>Nothing in this view right now.</strong></p>
+        <p><a href="?">Show everything</a></p>
+      {% else %}
+        <p><strong>Nothing here yet.</strong></p>
+        {% if cl.model_admin.list_empty_text %}<p>{{ cl.model_admin.list_empty_text }}</p>{% endif %}
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

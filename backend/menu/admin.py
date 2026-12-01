@@ -22,6 +22,8 @@ class SectionInline(admin.TabularInline):
 
 @admin.register(MenuCategory)
 class MenuCategoryAdmin(admin.ModelAdmin):
+    list_title = "Menu tabs"
+    list_intro = "The tabs across the top of the website's menu page (Brunch, Coffee & Drinks…). You rarely need to change these."
     list_display = ("name", "slug", "price_style", "section_count", "order", "is_active")
     list_editable = ("order", "is_active")
     prepopulated_fields = {"slug": ("name",)}
@@ -71,6 +73,9 @@ INLINES_BY_KIND = {
 
 @admin.register(MenuSection)
 class MenuSectionAdmin(admin.ModelAdmin):
+    list_title = "Menu sections"
+    list_intro = "The headings inside each menu tab, such as “All Day” or “Smoothies”. Untick Active to hide a whole section."
+    search_placeholder = "Search sections"
     list_display = ("section_title", "category", "kind", "item_count", "order", "is_active")
     list_display_links = ("section_title",)
     list_editable = ("order", "is_active")
@@ -112,6 +117,12 @@ class MenuItemAdmin(QuickTabsMixin, admin.ModelAdmin):
     list_per_page = 50
     quick_tab_param = "section__category__id__exact"
     list_title = "Menu items & prices"
+    add_title = "New menu item"
+    list_intro = (
+        "Change a price or untick Available to mark an item sold out, then press Save at the bottom. "
+        "The website updates within about a minute."
+    )
+    search_placeholder = "Search for a dish or drink"
     add_label = "Add menu item"
     formfield_overrides = {models.TextField: {"widget": forms.Textarea(attrs={"rows": 3, "cols": 60})}}
     readonly_fields = ("updated_at",)

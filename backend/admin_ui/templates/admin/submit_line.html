@@ -1,0 +1,19 @@
+{% load i18n admin_urls admin_ui %}
+{% comment %}
+  One clear button to save, one way back, and Delete kept apart on the left.
+  "Save and continue editing" / "Save and add another" / "Save as new" are
+  left out: three save buttons side by side made people stop and guess.
+{% endcomment %}
+<div class="submit-row">
+{% block submit-row %}
+{% if show_delete_link and original %}
+    {% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}
+    <a href="{% add_preserved_filters delete_url %}" class="deletelink">{% icon 'trash' %}Delete</a>
+{% endif %}
+{% url opts|admin_urlname:'changelist' as changelist_url %}
+{% if changelist_url and not is_popup %}
+    <a href="{% add_preserved_filters changelist_url %}" class="closelink">{% if show_save %}Cancel{% else %}Back to the list{% endif %}</a>
+{% endif %}
+{% if show_save %}<input type="submit" value="{% if add %}Save{% else %}Save changes{% endif %}" class="default" name="_save">{% endif %}
+{% endblock %}
+</div>

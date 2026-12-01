@@ -93,6 +93,8 @@ def reset_to_original(modeladmin, request, queryset):
 @admin.register(SiteText)
 class SiteTextAdmin(PublishOnSaveMixin, QuickTabsMixin, admin.ModelAdmin):
     list_title = "Page text"
+    list_intro = "The words on each page of the website. Pick a page, change the text and press Save. A blank box goes back to the original words."
+    search_placeholder = "Search for a word on the website"
     list_display = ("where", "value", "state")
     list_display_links = ("where",)
     list_editable = ("value",)
@@ -249,6 +251,9 @@ class NewsPostAdmin(PublishOnSaveMixin, QuickTabsMixin, admin.ModelAdmin):
     form = NewsPostForm
     shows_live = True
     list_title = "News & stories"
+    add_title = "Write a post"
+    list_intro = "Posts on the website's News page: a new dish, an event, an offer or press coverage."
+    search_placeholder = "Search posts"
     add_label = "Write a post"
     list_display = ("post_card", "kind_chip", "date_cell", "status_chip", "is_pinned")
     list_display_links = ("post_card",)

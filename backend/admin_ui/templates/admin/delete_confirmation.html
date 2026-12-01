@@ -1,0 +1,46 @@
+{% extends "admin/delete_confirmation.html" %}
+{% load admin_ui %}
+{% comment %}
+  "Are you sure?" in plain words, with the list of linked records folded away:
+  Django's version opened with a tree of database objects.
+{% endcomment %}
+{% block content_title %}<h1>Delete this {{ object_name }}?</h1>{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
+{% block delete_forbidden %}
+  <div class="hv-confirm-card is-blocked">
+    {% icon 'alert' 'hv-confirm-icon' %}
+    <p><strong>“{{ object }}” can’t be deleted from your account.</strong></p>
+    <p>It is linked to other records you don’t have permission to remove. Ask a manager.</p>
+    <details class="hv-confirm-more"><summary>Show what it is linked to</summary><ul>{{ perms_lacking|unordered_list }}</ul></details>
+    <p class="hv-confirm-buttons"><a href="#" class="button cancel-link">Go back</a></p>
+  </div>
+{% endblock %}
+
+{% block delete_protected %}
+  <div class="hv-confirm-card is-blocked">
+    {% icon 'alert' 'hv-confirm-icon' %}
+    <p><strong>“{{ object }}” can’t be deleted yet.</strong></p>
+    <p>Other records still use it. Remove or change those first.</p>
+    <details class="hv-confirm-more" open><summary>Records that use it</summary><ul>{{ protected|unordered_list }}</ul></details>
+    <p class="hv-confirm-buttons"><a href="#" class="button cancel-link">Go back</a></p>
+  </div>
+{% endblock %}
+
+{% block delete_confirm %}
+  <form method="post" class="hv-confirm-card">{% csrf_token %}
+    {% icon 'trash' 'hv-confirm-icon' %}
+    <p><strong>“{{ object }}” will be removed for good.</strong></p>
+    <p>This can’t be undone.{% if deleted_objects|length > 1 %} Anything that belongs to it goes too.{% endif %}</p>
+    {% if deleted_objects|length > 1 %}
+      <details class="hv-confirm-more"><summary>Show everything that will be removed</summary><ul>{{ deleted_objects|unordered_list }}</ul></details>
+    {% endif %}
+    <input type="hidden" name="post" value="yes">
+    {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+    {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+    <p class="hv-confirm-buttons">
+      <a href="#" class="button cancel-link">No, keep it</a>
+      <input type="submit" value="Yes, delete">
+    </p>
+  </form>
+{% endblock %}

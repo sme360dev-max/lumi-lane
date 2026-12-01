@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import admin, messages
 from django.db.models import Count
 from django.http import HttpResponseRedirect
@@ -5,6 +7,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
 
+from admin_ui.quick_status import QuickStatusMixin
 from admin_ui.tabs import QuickTabsMixin
 
 from .models import Order, OrderLine
@@ -25,6 +28,30 @@ STATUS_BUTTONS = (
 )
 
 
+class PickupDayFilter(admin.SimpleListFilter):
+    """Which day the guest comes in, in the words staff use at the counter."""
+
+    title = "pickup day"
+    parameter_name = "day"
+
+    def lookups(self, request, model_admin):
+        return (("today", "Today"), ("tomorrow", "Tomorrow"), ("later", "Later"), ("earlier", "Earlier"))
+
+    def queryset(self, request, queryset):
+        today = timezone.localdate()
+        tomorrow = today + timedelta(days=1)
+        value = self.value()
+        if value == "today":
+            return queryset.filter(pickup_at__date=today)
+        if value == "tomorrow":
+            return queryset.filter(pickup_at__date=tomorrow)
+        if value == "later":
+            return queryset.filter(pickup_at__date__gt=tomorrow)
+        if value == "earlier":
+            return queryset.filter(pickup_at__date__lt=today)
+        return queryset
+
+
 def _status_action(status, description):
     @admin.action(description=description, permissions=("change",))
     def action(modeladmin, request, queryset):
@@ -36,13 +63,24 @@ def _status_action(status, description):
 
 
 @admin.register(Order)
-class OrderAdmin(QuickTabsMixin, admin.ModelAdmin):
+class OrderAdmin(QuickStatusMixin, QuickTabsMixin, admin.ModelAdmin):
     list_title = "Pickup orders"
-    list_display = ("order_card", "pickup", "items", "total_cell", "status_chip", "email_chip")
+    list_intro = (
+        "Orders placed on the website, paid at the counter. "
+        "Move each one along with the button on its row: Start preparing → Ready for pickup → Collected."
+    )
+    list_empty_text = "Orders from the website's shopping bag will show up here."
+    list_display = ("order_card", "pickup", "items", "total_cell", "status_chip", "next_step")
     list_display_links = ("order_card",)
+    list_filter = (PickupDayFilter,)
     search_fields = ("name", "email", "phone", "lines__name")
-    date_hierarchy = "pickup_at"
+    search_placeholder = "Search by name, phone, email or a dish"
     ordering = ("pickup_at",)
+    quick_steps = {
+        Order.Status.NEW: (Order.Status.PREPARING, "Start preparing", ""),
+        Order.Status.PREPARING: (Order.Status.READY, "Ready for pickup", "is-go"),
+        Order.Status.READY: (Order.Status.COLLECTED, "Collected", ""),
+    }
     list_per_page = 50
     quick_tab_param = "status__exact"
     actions = (
@@ -51,11 +89,11 @@ class OrderAdmin(QuickTabsMixin, admin.ModelAdmin):
         _status_action(Order.Status.COLLECTED, "Mark selected as collected"),
         _status_action(Order.Status.CANCELLED, "Mark selected as cancelled"),
     )
-    readonly_fields = ("items_table", "total_cell", "payment", "customer", "created_at", "notification_status")
+    readonly_fields = ("items_table", "total_cell", "payment", "customer", "created_at", "venue_email")
     fieldsets = (
-        ("Pickup", {"fields": ("items_table", "pickup_at", "status", "notes")}),
+        ("Pickup", {"fields": ("items_table", "pickup_at", "notes")}),
         ("Guest", {"fields": ("name", "email", "phone", "customer")}),
-        ("Payment", {"fields": ("total_cell", "payment", "created_at", "notification_status")}),
+        ("Payment", {"fields": ("total_cell", "payment", "created_at", "venue_email")}),
     )
     change_form_template = "admin/orders/order/change_form.html"
 
@@ -68,6 +106,25 @@ class OrderAdmin(QuickTabsMixin, admin.ModelAdmin):
     def get_quick_tabs(self, request):
         counts = dict(Order.objects.values_list("status").annotate(n=Count("id")))
         return [(value, label, counts.get(value, 0)) for value, label in Order.Status.choices]
+
+    def get_ordering(self, request):
+        # Orders still to hand over: soonest pickup first. Done or all: newest first.
+        if request.GET.get("status__exact") in (Order.Status.NEW, Order.Status.PREPARING, Order.Status.READY):
+            return ("pickup_at",)
+        if request.GET.get("day") in ("today", "tomorrow", "later"):
+            return ("pickup_at",)
+        return ("-pickup_at",)
+
+    def quick_status_message(self, obj):
+        return f"Order {obj.number} ({obj.name}): {obj.get_status_display().lower()}."
+
+    @admin.display(description="Next step")
+    def next_step(self, obj):
+        return super().next_step(obj)
+
+    @admin.display(description="Email to the venue")
+    def venue_email(self, obj):
+        return {"sent": "Sent", "failed": "Not sent"}.get(obj.notification_status, "Sending…")
 
     def save_model(self, request, obj, form, change):
         status = request.POST.get("_status")
@@ -121,8 +178,3 @@ class OrderAdmin(QuickTabsMixin, admin.ModelAdmin):
     @admin.display(description="Status", ordering="status")
     def status_chip(self, obj):
         return format_html('<span class="hv-chip {}">{}</span>', STATUS_CHIPS[obj.status], obj.get_status_display())
-
-    @admin.display(description="Email", ordering="notification_status")
-    def email_chip(self, obj):
-        css = {"sent": "hv-chip-approved", "failed": "hv-chip-rejected"}.get(obj.notification_status, "hv-chip-pending")
-        return format_html('<span class="hv-chip {}">{}</span>', css, obj.get_notification_status_display())

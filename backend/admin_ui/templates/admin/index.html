@@ -15,11 +15,11 @@
     <div class="hv-hero-text">
       <p class="hv-eyebrow">{% today_label %} · Adelaide</p>
       <h1>{% greeting %}, {% firstof user.first_name user.get_username %}</h1>
-      <p class="hv-lead">Table requests, the menu, the website and your team, all in one place.</p>
+      <p class="hv-lead">{% if counts.new or counts.new_orders %}You have things waiting below. Tap a box to deal with it.{% else %}Nothing waiting right now. Everything is up to date.{% endif %}</p>
     </div>
     <div class="hv-hero-actions">
       {% if perms.bookings.view_bookingrequest %}
-        <a class="hv-btn hv-btn-primary" href="{% url 'admin:bookings_bookingrequest_changelist' %}?status=new">
+        <a class="hv-btn hv-btn-primary" href="{% url 'admin:bookings_bookingrequest_changelist' %}?show=reply">
           {% icon 'calendar' %}New requests
         </a>
       {% endif %}
@@ -29,39 +29,57 @@
     </div>
   </header>
 
-  <section class="hv-stats hv-dash-stats" aria-label="At a glance">
-    <article class="hv-stat">
-      <p class="hv-stat-label">{% icon 'hourglass' %}Awaiting response</p>
-      <p class="hv-stat-value">{{ counts.new }}</p>
-      <p class="hv-stat-note">New table requests</p>
-    </article>
-    <article class="hv-stat">
-      <p class="hv-stat-label">{% icon 'calendar' %}Today</p>
-      <p class="hv-stat-value">{{ counts.today }}</p>
-      <p class="hv-stat-note">Reservations, not cancelled</p>
-    </article>
-    <article class="hv-stat{% if counts.email_issues %} hv-stat-alert{% endif %}">
-      <p class="hv-stat-label">{% icon 'mail' %}Email issues</p>
-      <p class="hv-stat-value">{{ counts.email_issues }}</p>
-      <p class="hv-stat-note">Notifications to retry</p>
-    </article>
-    <article class="hv-stat{% if counts.new_orders %} hv-stat-alert{% endif %}">
-      <p class="hv-stat-label">{% icon 'bowl' %}Pickup orders</p>
-      <p class="hv-stat-value">{{ counts.new_orders }}</p>
-      <p class="hv-stat-note">{% if perms.orders.view_order %}<a href="{% url 'admin:orders_order_changelist' %}?status__exact=new">New, not started yet</a>{% else %}New, not started yet{% endif %}</p>
-    </article>
-    <article class="hv-stat">
-      <p class="hv-stat-label">{% icon 'tag' %}Sold out</p>
-      <p class="hv-stat-value">{{ counts.sold_out }}</p>
-      <p class="hv-stat-note">Menu items hidden from the website</p>
-    </article>
+  {% comment %}
+    Each number is a door to the list behind it, worded as the job to do.
+    Cards with nothing to do turn quiet instead of disappearing, so the
+    layout never jumps.
+  {% endcomment %}
+  <section class="hv-stats hv-dash-stats" aria-label="To do">
+    {% if perms.bookings.view_bookingrequest %}
+      <a class="hv-stat{% if counts.new %} hv-stat-alert{% else %} is-quiet{% endif %}" href="{% url 'admin:bookings_bookingrequest_changelist' %}?show=reply">
+        <p class="hv-stat-label">{% icon 'hourglass' %}Waiting for a reply</p>
+        <p class="hv-stat-value">{{ counts.new }}</p>
+        <p class="hv-stat-note">New table request{{ counts.new|pluralize }}</p>
+        <span class="hv-stat-go">{% if counts.new %}Reply now{% else %}All caught up{% endif %}{% icon 'arrow-right' %}</span>
+      </a>
+      <a class="hv-stat{% if not counts.today %} is-quiet{% endif %}" href="{% url 'admin:bookings_bookingrequest_changelist' %}?show=today">
+        <p class="hv-stat-label">{% icon 'calendar' %}Tables today</p>
+        <p class="hv-stat-value">{{ counts.today }}</p>
+        <p class="hv-stat-note">Booking{{ counts.today|pluralize }} for today, not cancelled</p>
+        <span class="hv-stat-go">See today{% icon 'arrow-right' %}</span>
+      </a>
+    {% endif %}
+    {% if perms.orders.view_order %}
+      <a class="hv-stat{% if counts.new_orders %} hv-stat-alert{% else %} is-quiet{% endif %}" href="{% url 'admin:orders_order_changelist' %}?status__exact=new">
+        <p class="hv-stat-label">{% icon 'bowl' %}New pickup orders</p>
+        <p class="hv-stat-value">{{ counts.new_orders }}</p>
+        <p class="hv-stat-note">Not started in the kitchen yet</p>
+        <span class="hv-stat-go">{% if counts.new_orders %}Start them{% else %}Nothing waiting{% endif %}{% icon 'arrow-right' %}</span>
+      </a>
+    {% endif %}
+    {% if perms.bookings.view_bookingrequest and counts.email_issues %}
+      <a class="hv-stat hv-stat-alert" href="{% url 'admin:bookings_bookingrequest_changelist' %}?notification_status__exact=failed">
+        <p class="hv-stat-label">{% icon 'mail' %}Emails not sent</p>
+        <p class="hv-stat-value">{{ counts.email_issues }}</p>
+        <p class="hv-stat-note">The venue inbox missed these requests</p>
+        <span class="hv-stat-go">Check them{% icon 'arrow-right' %}</span>
+      </a>
+    {% endif %}
+    {% if perms.menu.view_menuitem %}
+      <a class="hv-stat{% if not counts.sold_out %} is-quiet{% endif %}" href="{% url 'admin:menu_menuitem_changelist' %}?is_available__exact=0">
+        <p class="hv-stat-label">{% icon 'tag' %}Sold out</p>
+        <p class="hv-stat-value">{{ counts.sold_out }}</p>
+        <p class="hv-stat-note">Menu item{{ counts.sold_out|pluralize }} hidden from the website</p>
+        <span class="hv-stat-go">{% if counts.sold_out %}Put back on{% else %}Open the menu{% endif %}{% icon 'arrow-right' %}</span>
+      </a>
+    {% endif %}
   </section>
 
   <div class="hv-dash-grid">
     <section class="hv-dash-panel" aria-labelledby="hv-upcoming-title">
       <header>
         <h2 id="hv-upcoming-title">Coming up</h2>
-        {% if perms.bookings.view_bookingrequest %}<a href="{% url 'admin:bookings_bookingrequest_changelist' %}">All requests</a>{% endif %}
+        {% if perms.bookings.view_bookingrequest %}<a href="{% url 'admin:bookings_bookingrequest_changelist' %}?show=upcoming">See all coming up</a>{% endif %}
       </header>
       {% if counts.upcoming and perms.bookings.view_bookingrequest %}
         <ul class="hv-upcoming">

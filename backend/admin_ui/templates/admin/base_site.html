@@ -8,4 +8,5 @@
    ==================================================================
 {% endcomment %}
 
-{% block title %}{% if subtitle %}{{ subtitle }} · {% endif %}{{ title }} · {{ site_title|default:"Admin" }}{% endblock %}
+{% comment %}The browser tab names the list or the record, never "Select … to change".{% endcomment %}
+{% block title %}{% if cl %}{{ cl.model_admin.list_title|default:cl.opts.verbose_name_plural|capfirst }}{% elif original and subtitle %}{{ subtitle }}{% elif add and opts %}{% if adminform.model_admin.add_title %}{{ adminform.model_admin.add_title }}{% else %}New {{ opts.verbose_name|lower }}{% endif %}{% else %}{% if subtitle %}{{ subtitle }} · {% endif %}{{ title }}{% endif %} · {{ site_title|default:"Admin" }}{% endblock %}

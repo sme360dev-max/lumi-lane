@@ -16,6 +16,9 @@ class CustomerAdmin(admin.ModelAdmin):
     """Guests who made an account on the website. Staff can look them up, block them or sign them out."""
 
     list_title = "Customer accounts"
+    list_intro = "Guests who made an account on the website. Untick Active to block someone, or sign them out of every device."
+    list_empty_text = "Guests who sign up on the website will show up here."
+    search_placeholder = "Search by name, email, phone or card number"
     list_display = ("who", "phone", "card", "joined", "is_active")
     list_display_links = ("who",)
     list_filter = ("is_active",)

@@ -1,0 +1,425 @@
+/*
+   Easy mode: the layer that makes the admin read like an everyday app for
+   people who are not in it every day. Loaded after admin.css and lumi.css,
+   and uses only their tokens, so light and dark themes both follow.
+*/
+
+/* ---- Page header ------------------------------------------------------ */
+
+.hv-admin #content > .hv-kicker {
+    margin: 0 0 0.2rem;
+    color: var(--hv-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.hv-admin #content > .hv-page-intro {
+    max-width: min(48rem, calc(100% - 16rem));
+    margin: -0.8rem 0 1.25rem;
+    color: var(--hv-text-2);
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+    .hv-admin #content > .hv-page-intro {
+        max-width: none;
+    }
+}
+
+/* ---- Search ----------------------------------------------------------- */
+
+.hv-admin #toolbar #searchbar {
+    max-width: 30rem;
+    font-size: 0.92rem;
+}
+
+.hv-admin #toolbar #searchbar::placeholder {
+    color: var(--hv-muted);
+    opacity: 1;
+}
+
+.hv-admin #toolbar .hv-search-go {
+    height: var(--hv-control);
+}
+
+.hv-admin .hv-search-result {
+    margin: 0.6rem 0 0;
+    color: var(--hv-text-2);
+    font-size: 0.85rem;
+}
+
+.hv-admin .hv-search-result a {
+    font-weight: 600;
+}
+
+/* ---- Rows open their record ------------------------------------------ */
+
+.hv-admin #result_list tbody tr.hv-row-link {
+    cursor: pointer;
+}
+
+.hv-admin #result_list tbody tr.hv-row-link:hover th,
+.hv-admin #result_list tbody tr.hv-row-link:hover td {
+    background: var(--hv-surface-2);
+}
+
+.hv-admin #result_list tbody tr.hv-row-link:hover .hv-record-primary {
+    color: var(--hv-accent-text);
+}
+
+/* The one-click "next step" button in a row (Confirm, Ready for pickup…). */
+.hv-admin .hv-row-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2.1rem;
+    padding: 0 0.85rem;
+    border: 1px solid var(--hv-line-strong);
+    border-radius: 999px;
+    background: var(--hv-surface);
+    color: var(--hv-text);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: var(--hv-shadow-sm);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.hv-admin .hv-row-btn .hv-i {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.hv-admin .hv-row-btn:hover {
+    border-color: var(--hv-line-strong);
+    background: var(--hv-surface-2);
+}
+
+.hv-admin .hv-row-btn.is-go {
+    border-color: transparent;
+    background: var(--hv-good-bg);
+    color: var(--hv-good-fg);
+}
+
+.hv-admin .hv-row-btn.is-go:hover {
+    border-color: var(--hv-good-fg);
+}
+
+.hv-admin .hv-row-done {
+    color: var(--hv-muted);
+    font-size: 0.8rem;
+}
+
+/* ---- Bulk bar: appears once a row is ticked --------------------------- */
+
+.hv-admin #changelist-form.hv-has-bulkbar .actions {
+    display: none;
+}
+
+.hv-bulkbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 1.25rem;
+    width: max-content;
+    margin: 0 auto;
+    z-index: 60;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.9rem;
+    max-width: calc(100vw - 2rem);
+    padding: 0.6rem 0.7rem 0.6rem 1.1rem;
+    border: 1px solid var(--hv-sidebar-line);
+    border-radius: 16px;
+    background: var(--hv-sidebar);
+    color: var(--hv-sidebar-text);
+    box-shadow: var(--hv-shadow-lg);
+    animation: hv-bulkbar-in 0.18s ease-out;
+}
+
+.hv-bulkbar[hidden] {
+    display: none;
+}
+
+@keyframes hv-bulkbar-in {
+    from { opacity: 0; transform: translateY(0.5rem); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hv-bulkbar { animation: none; }
+}
+
+.hv-bulkbar-count {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.hv-bulkbar-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.hv-bulkbar-btn,
+.hv-bulkbar-clear {
+    height: 2.2rem;
+    padding: 0 0.9rem;
+    border: 1px solid rgba(244, 236, 223, 0.22);
+    border-radius: 10px;
+    background: var(--hv-sidebar-2);
+    color: var(--hv-sidebar-text);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.hv-bulkbar-btn:hover {
+    background: var(--hv-paper);
+    color: var(--hv-ink);
+}
+
+.hv-bulkbar-btn.is-danger {
+    border-color: rgba(241, 160, 140, 0.45);
+    background: transparent;
+    color: #ffc9bc;
+}
+
+.hv-bulkbar-btn.is-danger:hover {
+    background: var(--hv-danger);
+    color: #fff;
+}
+
+.hv-bulkbar-clear {
+    border-color: transparent;
+    background: transparent;
+    color: var(--hv-sidebar-muted);
+    text-decoration: underline;
+}
+
+.hv-bulkbar-clear:hover {
+    color: var(--hv-sidebar-text);
+}
+
+/* Room under the list so the bar never covers the last row. */
+body.hv-bulk-open .hv-content {
+    padding-bottom: 6rem;
+}
+
+/* ---- Empty list ------------------------------------------------------- */
+
+.hv-admin .hv-empty-state {
+    padding: 2.5rem 1.5rem 2.75rem;
+    text-align: center;
+    color: var(--hv-text-2);
+}
+
+.hv-admin .hv-empty-state p {
+    margin: 0.25rem 0;
+    font-size: 0.92rem;
+}
+
+.hv-admin .hv-empty-state strong {
+    color: var(--hv-text);
+    font-size: 1rem;
+}
+
+.hv-admin .hv-empty-state a {
+    font-weight: 600;
+}
+
+.hv-admin .hv-empty-icon {
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0.5rem;
+    color: var(--hv-mist);
+}
+
+/* ---- Forms ------------------------------------------------------------ */
+
+/* "Note: You are 3.5 hours behind server time." Native pickers show the
+   venue's time already; the note only worried people. */
+.hv-admin .timezonewarning,
+.hv-admin .datetimeshortcuts {
+    display: none !important;
+}
+
+.hv-admin input.hv-native-date,
+.hv-admin input.hv-native-time {
+    width: auto;
+    min-width: 10.5rem;
+    height: var(--hv-control);
+    font-variant-numeric: tabular-nums;
+}
+
+.hv-admin input.hv-native-time {
+    min-width: 8.5rem;
+}
+
+.hv-admin .hv-datetime {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.hv-admin .hv-datetime-part {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Save bar: Delete on the left, Cancel and Save on the right. */
+.hv-admin .submit-row a.deletelink .hv-i {
+    width: 1rem;
+    height: 1rem;
+}
+
+.hv-admin .submit-row a.closelink {
+    color: var(--hv-text-2);
+}
+
+.hv-admin .submit-row input.default {
+    min-width: 9rem;
+}
+
+/* ---- Delete: are you sure? -------------------------------------------- */
+
+.hv-admin .hv-confirm-card {
+    max-width: 36rem;
+    padding: 1.75rem 1.75rem 1.5rem;
+    border: 1px solid var(--hv-line);
+    border-radius: var(--hv-radius);
+    background: var(--hv-surface);
+    box-shadow: var(--hv-shadow);
+}
+
+.hv-admin .hv-confirm-card p {
+    margin: 0 0 0.4rem;
+    color: var(--hv-text-2);
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+
+.hv-admin .hv-confirm-card strong {
+    color: var(--hv-text);
+    font-size: 1.05rem;
+}
+
+.hv-admin .hv-confirm-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    margin-bottom: 0.75rem;
+    padding: 0.55rem;
+    border-radius: 50%;
+    background: var(--hv-bad-bg);
+    color: var(--hv-bad-fg);
+}
+
+.hv-admin .hv-confirm-card.is-blocked .hv-confirm-icon {
+    background: var(--hv-warn-bg);
+    color: var(--hv-warn-fg);
+}
+
+.hv-admin .hv-confirm-names {
+    margin: 0.75rem 0 0;
+    padding-left: 1.1rem;
+    color: var(--hv-text);
+    font-size: 0.9rem;
+}
+
+.hv-admin .hv-confirm-more {
+    margin: 1rem 0 0;
+    color: var(--hv-text-2);
+    font-size: 0.85rem;
+}
+
+.hv-admin .hv-confirm-more summary {
+    color: var(--hv-accent-text);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hv-admin .hv-confirm-more ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.1rem;
+}
+
+.hv-admin .hv-confirm-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin: 1.5rem 0 0 !important;
+}
+
+/* ---- Overview: every number is a door --------------------------------- */
+
+.hv-admin a.hv-stat {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.hv-admin a.hv-stat:hover {
+    border-color: var(--hv-line-strong);
+    box-shadow: var(--hv-shadow-lg);
+    transform: translateY(-1px);
+}
+
+.hv-admin a.hv-stat .hv-stat-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+    color: var(--hv-accent-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.hv-admin a.hv-stat .hv-stat-go .hv-i {
+    width: 0.9rem;
+    height: 0.9rem;
+}
+
+.hv-admin a.hv-stat.is-quiet .hv-stat-go {
+    color: var(--hv-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hv-admin a.hv-stat:hover { transform: none; }
+}
+
+/* Phones: the bulk bar spans the screen, buttons in two even columns. */
+@media (max-width: 640px) {
+    .hv-bulkbar {
+        left: 0.75rem;
+        right: 0.75rem;
+        bottom: 0.75rem;
+        width: auto;
+        padding: 0.75rem;
+    }
+
+    .hv-bulkbar-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+
+    .hv-bulkbar-btn {
+        white-space: normal;
+        height: auto;
+        min-height: 2.6rem;
+        padding: 0.4rem 0.6rem;
+    }
+}

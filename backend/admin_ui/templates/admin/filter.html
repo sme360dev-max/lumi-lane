@@ -13,6 +13,8 @@
   admin.js goes there on change. Without the script the select still shows
   which filter is on; the "Clear all filters" link beside the bar resets them.
 {% endcomment %}
+{% comment %}A filter that is shown as quick tabs instead says hidden_in_bar.{% endcomment %}
+{% if not spec.hidden_in_bar %}
 <div class="hv-filter" data-filter-title="{{ title }}">
   <select data-hv-filter-select data-hv-select-label="{{ title|capfirst }}" aria-label="Filter by {{ title }}">
     {% for choice in choices %}
@@ -20,3 +22,4 @@
     {% endfor %}
   </select>
 </div>
+{% endif %}

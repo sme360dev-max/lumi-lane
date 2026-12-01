@@ -1,0 +1,25 @@
+{% load i18n static admin_ui %}
+{% comment %}
+  The search box, in words staff use: the hint sits inside the box, and once
+  a search is on, a line says how many were found with one link to clear it.
+{% endcomment %}
+{% if cl.search_fields %}
+<div id="toolbar"><form id="changelist-search" class="hv-search" method="get" role="search">
+<div>
+<label for="searchbar" class="hv-search-icon">{% icon 'search' %}<span class="visually-hidden">Search</span></label>
+<input type="search" size="40" name="{{ search_var }}" value="{{ cl.query }}" id="searchbar"
+       placeholder="{{ cl.model_admin.search_placeholder|default:cl.search_help_text|default:'Search…' }}"
+       autocomplete="off" enterkeyhint="search">
+<button type="submit" class="button hv-search-go">Search</button>
+{% for pair in cl.params.items %}
+    {% if pair.0 != search_var %}<input type="hidden" name="{{ pair.0 }}" value="{{ pair.1 }}">{% endif %}
+{% endfor %}
+</div>
+{% if cl.query %}
+<p class="hv-search-result" role="status">
+  {% if cl.result_count %}<strong>{{ cl.result_count }}</strong> found{% else %}Nothing found{% endif %} for “{{ cl.query }}”
+  · <a href="?{% for pair in cl.params.items %}{% if pair.0 != search_var and pair.0 != 'p' %}{{ pair.0|urlencode }}={{ pair.1|urlencode }}&amp;{% endif %}{% endfor %}">Clear search</a>
+</p>
+{% endif %}
+</form></div>
+{% endif %}
