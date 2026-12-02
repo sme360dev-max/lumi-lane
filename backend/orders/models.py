@@ -38,6 +38,10 @@ class Order(models.Model):
     notification_status = models.CharField(
         "Email notification", max_length=10, choices=NotificationStatus.choices, default=NotificationStatus.PENDING
     )
+    kitchen_printed_at = models.DateTimeField(
+        "Kitchen ticket printed", null=True, blank=True,
+        help_text="Set the first time the 80 mm kitchen ticket prints, so the kitchen screen prints each order once.",
+    )
     created_at = models.DateTimeField("Placed", auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField("Updated", auto_now=True)
 

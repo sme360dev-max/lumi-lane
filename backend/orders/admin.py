@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.contrib import admin, messages
 from django.db.models import Count
 from django.http import HttpResponseRedirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
@@ -10,6 +11,7 @@ from django.utils.html import format_html, format_html_join
 from admin_ui.quick_status import QuickStatusMixin
 from admin_ui.tabs import QuickTabsMixin
 
+from . import kitchen
 from .models import Order, OrderLine
 
 STATUS_CHIPS = {
@@ -67,7 +69,8 @@ class OrderAdmin(QuickStatusMixin, QuickTabsMixin, admin.ModelAdmin):
     list_title = "Pickup orders"
     list_intro = (
         "Orders placed on the website, paid at the counter. "
-        "Move each one along with the button on its row: Start preparing → Ready for pickup → Collected."
+        "Move each one along with the button on its row: Start preparing → Ready for pickup → Collected. "
+        "The Kitchen screen (in the menu) shows today's open orders and prints a ticket for each new one."
     )
     list_empty_text = "Orders from the website's shopping bag will show up here."
     list_display = ("order_card", "pickup", "items", "total_cell", "status_chip", "next_step")
@@ -89,16 +92,19 @@ class OrderAdmin(QuickStatusMixin, QuickTabsMixin, admin.ModelAdmin):
         _status_action(Order.Status.COLLECTED, "Mark selected as collected"),
         _status_action(Order.Status.CANCELLED, "Mark selected as cancelled"),
     )
-    readonly_fields = ("items_table", "total_cell", "payment", "customer", "created_at", "venue_email")
+    readonly_fields = ("items_table", "total_cell", "payment", "customer", "created_at", "venue_email", "kitchen_printed_at")
     fieldsets = (
         ("Pickup", {"fields": ("items_table", "pickup_at", "notes")}),
         ("Guest", {"fields": ("name", "email", "phone", "customer")}),
-        ("Payment", {"fields": ("total_cell", "payment", "created_at", "venue_email")}),
+        ("Payment", {"fields": ("total_cell", "payment", "created_at", "venue_email", "kitchen_printed_at")}),
     )
     change_form_template = "admin/orders/order/change_form.html"
 
     def has_add_permission(self, request):
         return False  # orders come from the website
+
+    def get_urls(self):
+        return kitchen.urls(self.admin_site) + super().get_urls()
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(_items=Count("lines"))
@@ -144,6 +150,8 @@ class OrderAdmin(QuickStatusMixin, QuickTabsMixin, admin.ModelAdmin):
             "status_buttons": [(str(v), label, css) for v, label, css in STATUS_BUTTONS],
             "status_chip": STATUS_CHIPS.get(obj.status, "") if obj else "",
             "show_save_and_add_another": False,
+            "kitchen_print_url": reverse("admin:orders_order_kitchen_print", args=[object_id]) if obj else "",
+            "kitchen_printed_at": obj.kitchen_printed_at if obj else None,
         }
         return super().change_view(request, object_id, form_url, {**(extra_context or {}), **extra})
 

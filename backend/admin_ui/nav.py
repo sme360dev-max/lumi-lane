@@ -15,6 +15,7 @@ from django.urls import NoReverseMatch, reverse
 # door that answers 403. "superuser": True hides it from everyone else.
 DESKS = {
     "dashboard": {"label": "Overview", "icon": "home", "url": "admin:index", "perm": None},
+    "kitchen": {"label": "Kitchen screen", "icon": "bell", "url": "admin:orders_order_kitchen", "perm": "orders.view_order"},
 }
 
 # The sidebar, top to bottom, grouped by the JOB a staff member is doing,
@@ -22,7 +23,7 @@ DESKS = {
 # Every model registered on the admin should appear exactly once.
 SECTIONS = (
     (None, ("desk:dashboard",)),
-    ("Bookings", ("bookings.bookingrequest", "orders.order")),
+    ("Bookings", ("bookings.bookingrequest", "orders.order", "desk:kitchen")),
     ("Menu", ("menu.menuitem", "menu.menusection", "menu.menucategory")),
     ("Coffee Club", ("loyalty.clubmember", "accounts.customer", "content.loyaltyprogram")),
     ("Website", ("content.sitetext", "content.newspost")),

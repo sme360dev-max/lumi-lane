@@ -24,6 +24,13 @@
       {% for value, label, css in status_buttons %}
         <button type="submit" name="_status" value="{{ value }}" class="{{ css }}"{% if original.status == value %} disabled{% endif %}>{{ label }}</button>
       {% endfor %}
+      {% if kitchen_print_url %}
+        {# A separate form cannot sit inside the change form, so this button posts through formaction. #}
+        <button type="submit" formaction="{{ kitchen_print_url }}" formtarget="_blank" formnovalidate
+                title="{% if kitchen_printed_at %}Printed {{ kitchen_printed_at|date:'D j M, g:i A' }}. Prints a copy.{% else %}Not printed yet{% endif %}">
+          {% if kitchen_printed_at %}Print kitchen ticket again{% else %}Print kitchen ticket{% endif %}
+        </button>
+      {% endif %}
     </div>
   {% endif %}
 {% endblock %}

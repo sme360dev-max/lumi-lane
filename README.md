@@ -50,6 +50,23 @@ The existing **Manager** and **Menu editor** roles get full access to the Websit
 - **Coffee Club cards** (`/loyalty/`): `POST /api/loyalty/register/` creates a card (number `LL` + 10 hex digits, shown as a barcode); `POST /api/loyalty/card/` refreshes its stamps on that device; a signed-in guest's card follows their account. At the counter, staff scan or type the card number into **Admin → Coffee Club → Members & stamps** search, which opens the card, then press **Add a stamp** or **Use reward**. The number of stamps per card and the reward come from **Loyalty programme**; every stamp and reward is logged with the staff member.
 - **Pickup orders** (shopping bag → Checkout): `POST /api/orders/` with the bag lines, contact details and a pickup time (Mon–Sat 7:00–15:45, Sun 8:00–15:45, at least 20 minutes ahead, up to 14 days). Prices are always recalculated from the menu on the server. Payment is at the counter; the venue gets an email like a table request, and staff move orders through **New → Preparing → Ready → Collected** in **Admin → Bookings → Pickup orders**. Online card payment is not connected yet.
 
+## Kitchen tickets
+
+**Admin → Bookings → Kitchen screen** (`/admin/orders/order/kitchen/`) is a full-screen page for the computer next to the kitchen printer. It checks for open pickup orders every 8 seconds, chimes when a new one arrives and, with **Print tickets on this device** switched on, prints an 80 mm kitchen ticket for each new order: order number, pickup time, guest, items with their options, the guest's note and the amount to pay at the counter. Each card also has **Print / Print again** and the next status button (Start preparing → Ready for pickup → Collected). An order for a later day shows and prints on the morning of that day.
+
+Each ticket prints automatically **once**, even with several screens open (`Order.kitchen_printed_at` records it). **Print kitchen ticket** on an order's page, or *Print again* on its card, always prints; after the first time the ticket says COPY. Code: `backend/orders/kitchen.py`, templates in `backend/orders/templates/orders/`.
+
+Setting up the printing computer (Windows):
+
+1. Plug in an 80 mm thermal receipt printer (USB or network, with its Windows driver), set it as the **default printer** and print a Windows test page.
+2. Make a Chrome shortcut that prints without a dialog, in its own profile so the setting always applies:
+   `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --user-data-dir="C:\KitchenChrome" https://<backend>/admin/orders/order/kitchen/`
+3. Open it, sign in with a staff account that can view pickup orders, press **Start** (this lets the page chime) and switch on **Print tickets on this device**. Do this on that one computer only; other screens can show the board without printing.
+4. If the first ticket has a header/footer or wrong margins: open the same profile once without `--kiosk-printing`, open any ticket, press Ctrl+P, choose the printer, Margins *None*, untick *Headers and footers*, print. Chrome keeps those settings.
+5. In Windows power settings, stop the computer from sleeping during opening hours.
+
+If the screen shows "signed out" or "cannot reach the server", new orders neither show nor print until it recovers; anything missed prints by itself when it does. An order whose ticket never printed shows **Ticket not printed** on its card.
+
 ## Local development
 
 Requirements: Node.js 20.19+ and Python 3.12.
