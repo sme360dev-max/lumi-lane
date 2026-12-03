@@ -19,6 +19,7 @@ import {
   bookItems,
   buildLeaves,
   defaultView,
+  formatPrice,
   highlightParts,
   leafForHash,
   parseView,
@@ -87,6 +88,15 @@ function createViewStore(read: () => MenuView) {
   };
 }
 
+/** After a jump, show the whole open book with its top edge just under the fixed header. */
+function revealBook(stage: HTMLElement | null) {
+  if (!stage) return;
+  const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+  const top = stage.getBoundingClientRect().top + window.scrollY - Math.max(0, header) - 12;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+}
+
 function setHash(hash: string, push: boolean) {
   const url = window.location.pathname + window.location.search + (hash ? `#${hash}` : '');
   if (url === window.location.pathname + window.location.search + window.location.hash) return;
@@ -112,7 +122,7 @@ function WinePrice({ value, label }: { value: string; label: string }) {
   ) : (
     <span>
       <span className="sr-only">{label}: </span>
-      {value}
+      {formatPrice(value, false)}
     </span>
   );
 }
@@ -230,7 +240,7 @@ function MenuLine({
         </span>
       ) : item.kind === 'std' ? (
         <span className="menu-price" data-price>
-          {item.price}
+          {formatPrice(item.price)}
         </span>
       ) : (
         <span className="menu-price" />
@@ -251,6 +261,10 @@ function BlockView({ block, onOpen }: { block: Block; onOpen?: (id: string) => v
   if (block.kind === 'pricing')
     return (
       <div className="menu-pricing">
+        <div className="menu-section-head">
+          <h2>{block.title}</h2>
+          <p>{block.note}</p>
+        </div>
         {block.groups.map((g) => (
           <div key={g.title}>
             <h3>{g.title}</h3>
@@ -260,7 +274,7 @@ function BlockView({ block, onOpen }: { block: Block; onOpen?: (id: string) => v
                   <span>{r.label}</span>
                   <span aria-hidden="true" className="menu-leader" />
                   <span className="menu-price" data-price>
-                    {r.price}
+                    {formatPrice(r.price)}
                   </span>
                 </li>
               ))}
@@ -271,6 +285,13 @@ function BlockView({ block, onOpen }: { block: Block; onOpen?: (id: string) => v
     );
   return (
     <div className="menu-lines">
+      <div className="menu-section-head">
+        <h2>
+          {block.title}
+          {block.continued && <span className="menu-continued"> continued</span>}
+        </h2>
+        {block.note && <p>{block.note}</p>}
+      </div>
       {block.wine && (
         <div className="menu-wine-head" aria-hidden="true">
           <span />
@@ -342,9 +363,7 @@ function LeafContent({
     <>
       <PrintFrame />
       <div className={contents ? 'menu-leaf-heading menu-contents-heading' : 'menu-leaf-heading'}>
-        {!contents && <p className="menu-leaf-chapter">{leaf.categoryLabel}</p>}
-        <h2>{leaf.label}</h2>
-        {leaf.note && <p>{leaf.note}</p>}
+        {contents ? <h2>{leaf.label}</h2> : <p className="menu-leaf-chapter">{leaf.categoryLabel}</p>}
       </div>
       {contents ? (
         <ContentsPage menu={menu} onLocate={onLocate} />
@@ -421,6 +440,7 @@ export function MenuBook({ categories }: { categories: MenuCategory[] }) {
       setOpened(true);
       setIndex(at);
       setTurn(null);
+      requestAnimationFrame(() => revealBook(stageRef.current));
     };
     sync();
     explorerRef.current?.closest('[data-menu-pending]')?.removeAttribute('data-menu-pending');
@@ -492,10 +512,11 @@ export function MenuBook({ categories }: { categories: MenuCategory[] }) {
     store.set({ q: '', item: '' });
     setHash(itemId ? (leaves[Math.max(0, target)]?.categoryId ?? key) : key, true);
     requestAnimationFrame(() => {
+      revealBook(stageRef.current);
       const el = itemId
         ? stageRef.current?.querySelector<HTMLElement>(`[data-testid="open-${CSS.escape(itemId)}"]`)
         : stageRef.current;
-      el?.focus({ preventScroll: !itemId });
+      el?.focus({ preventScroll: true });
     });
   }
 
@@ -595,7 +616,7 @@ export function MenuBook({ categories }: { categories: MenuCategory[] }) {
           <span className="sr-only">Contents</span>
           <select
             aria-label="Contents"
-            value={currentSection && leaves.some((l) => l.sectionKey === currentSection) ? currentSection : ''}
+            value={currentSection && leaves.some((l) => l.sections.includes(currentSection)) ? currentSection : ''}
             onChange={(event) => event.target.value && locate(event.target.value)}
             data-testid="menu-categories"
           >
@@ -605,7 +626,9 @@ export function MenuBook({ categories }: { categories: MenuCategory[] }) {
             {sections.map(({ category, sections: titles }) => (
               <optgroup key={category.id} label={category.label}>
                 {titles.map((title) => {
-                  const key = leaves.find((l) => l.categoryId === category.id && l.label === title)?.sectionKey;
+                  const key = leaves
+                    .flatMap((l) => (l.categoryId === category.id ? l.blocks : []))
+                    .find((b) => b.kind === 'items' && b.title === title)?.sectionKey;
                   return key ? (
                     <option key={key} value={key}>
                       {title}

@@ -1101,3 +1101,59 @@
     animation: none;
   }
 }
+
+/* ── fix pass: sections flow across pages, readable tabs, room for the phone nav ── */
+.lumi-menu .menu-section-head {
+  position: relative;
+  margin-top: 0.9rem;
+  padding-bottom: 0.3rem;
+}
+.lumi-menu .menu-lines:first-of-type .menu-section-head,
+.lumi-menu .menu-leaf-heading + .menu-lines .menu-section-head,
+.lumi-menu .menu-leaf-heading + .menu-pricing .menu-section-head {
+  margin-top: 0.2rem;
+}
+.lumi-menu .menu-section-head h2 {
+  font: 700 clamp(1.25rem, 2vw, 1.7rem) / 1.12 var(--m-serif);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: var(--m-ink);
+  text-wrap: balance;
+}
+.lumi-menu .menu-section-head p {
+  margin-top: 0.3rem;
+  font: italic 400 0.84rem / 1.4 var(--m-serif);
+  color: var(--m-soft);
+}
+.lumi-menu .menu-continued {
+  font: italic 400 0.8rem var(--m-serif);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--m-soft);
+}
+.lumi-menu .menu-notice + .menu-lines .menu-section-head,
+.lumi-menu .menu-lines + .menu-lines .menu-section-head,
+.lumi-menu .menu-lines + .menu-pricing .menu-section-head {
+  margin-top: 1.4rem;
+}
+.lumi-menu .menu-pricing {
+  gap: 1rem;
+}
+/* Tabs: AA contrast on cream (inactive ~70% cocoa, active full cocoa + underline). */
+.lumi-menu .menu-chapters button {
+  color: rgb(28 24 20 / 0.72);
+}
+.lumi-menu .menu-chapters button:hover,
+.lumi-menu .menu-chapters button[aria-current] {
+  color: var(--m-ink);
+}
+@media (max-width: 759px) {
+  /* Keep the last items and the page controls clear of the floating nav pill. */
+  .lumi-menu .menu-reader {
+    padding-bottom: calc(var(--nav-clearance, 8.5rem) - 2rem);
+  }
+  .lumi-menu .menu-chapters {
+    -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent);
+    mask-image: linear-gradient(90deg, #000 78%, transparent);
+  }
+}

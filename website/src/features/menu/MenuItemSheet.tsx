@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { ResponsivePicture } from '@/components/ui/ResponsivePicture';
 import type { PricingColumn } from '@/types/menu';
-import type { BookItem } from './bookLayout';
+import { formatPrice, type BookItem } from './bookLayout';
 import { OrderControl } from './OrderControl';
 
 /**
@@ -102,7 +102,7 @@ export function MenuItemSheet({
             <h2 id="item-sheet-title" className="isheet-title">
               {item.name}
             </h2>
-            {item.kind === 'std' && <span className="isheet-price">{item.price}</span>}
+            {item.kind === 'std' && <span className="isheet-price">{formatPrice(item.price)}</span>}
           </div>
           {item.kind === 'wine' && (
             <>
@@ -118,7 +118,7 @@ export function MenuItemSheet({
                   .map(([label, price]) => (
                     <div key={label}>
                       <dt>{label}</dt>
-                      <dd>{price}</dd>
+                      <dd>{formatPrice(price)}</dd>
                     </div>
                   ))}
               </dl>
@@ -133,7 +133,7 @@ export function MenuItemSheet({
                     <dt>
                       {g.title} · {r.label}
                     </dt>
-                    <dd>{r.price}</dd>
+                    <dd>{formatPrice(r.price)}</dd>
                   </div>
                 )),
               )}

@@ -13,18 +13,29 @@ export interface BookItem {
 }
 
 export type Block =
-  | { kind: 'items'; items: BookItem[]; wine: boolean }
-  | { kind: 'pricing'; groups: PricingColumn['groups'] }
-  | { kind: 'notice'; title: string; text: string };
+  | {
+      kind: 'items';
+      sectionKey: string;
+      title: string;
+      note?: string;
+      /** The section started on an earlier page. */
+      continued: boolean;
+      items: BookItem[];
+      wine: boolean;
+    }
+  | { kind: 'pricing'; sectionKey: string; title: string; note: string; groups: PricingColumn['groups'] }
+  | { kind: 'notice'; sectionKey: string; title: string; text: string };
 
 /** One printed page of the book. `part` / `parts` number the pages of the same section. */
 export interface Leaf {
   key: string;
   categoryId: string;
   categoryLabel: string;
+  /** First section on the page. */
   sectionKey: string;
+  /** Every section that appears on the page. */
+  sections: string[];
   label: string;
-  note?: string;
   blocks: Block[];
   part: number;
   parts: number;
@@ -125,14 +136,25 @@ export function highlightParts(text: string, query: string): Array<{ text: strin
   return parts;
 }
 
-// ── Pagination ───────────────────────────────────────────────────────────────
-// Pages have a fixed height (it is a book), so items are laid out by an estimated height budget
-// rather than a fixed count: Lumi's brunch descriptions are long, its coffee list is one line each.
-// Leaves still scroll on their own if an estimate is ever short.
+// ── Prices ───────────────────────────────────────────────────────────────────
+// One rule everywhere: two decimals. The API may send "25.9", "$25.9", "3.5" or "12.00".
 
-const BUDGET = 480;
-const HEADING = 64;
+export function formatPrice(printed: string, dollar = true): string {
+  const n = Number(printed.replace(/[$,\s]/g, ''));
+  if (!printed.trim() || printed.trim() === '-' || !Number.isFinite(n)) return printed;
+  return `${dollar ? '$' : ''}${n.toFixed(2)}`;
+}
+
+// ── Pagination ───────────────────────────────────────────────────────────────
+// Pages have a fixed height (it is a book). Each tab starts on a new page; within a tab, sections
+// flow on and fill every page, continuing onto the next page with a "continued" label.
+// Heights are estimates; a leaf still scrolls on its own if one is ever short.
+
+const BUDGET = 530;
+const KICKER = 30;
+const SECTION = 58;
 const NOTE = 34;
+const WINE_HEAD = 26;
 
 function itemHeight(item: MenuItem): number {
   const description = 'description' in item ? (item.description ?? '') : '';
@@ -144,45 +166,41 @@ function itemHeight(item: MenuItem): number {
 
 const pricingHeight = (groups: PricingColumn['groups']) => groups.reduce((h, g) => h + 44 + g.rows.length * 30, 0) + 40;
 
-/**
- * Lays the menu out as book pages: a contents page, then each section of each tab in menu order.
- * A tab's notice (e.g. dietary requirements) goes at the foot of that tab's last page when it fits.
- */
 export function buildLeaves(menu: MenuCategory[], sort: Sort): Leaf[] {
   const leaves: Leaf[] = [];
   for (const category of menu) {
-    const start = leaves.length;
+    const pages: Block[][] = [];
+    let used = 0;
+    const newPage = () => {
+      pages.push([]);
+      used = KICKER;
+    };
+    newPage();
+    const place = (block: Block, height: number) => {
+      if (used + height > BUDGET && pages.at(-1)!.length) newPage();
+      pages.at(-1)!.push(block);
+      used += height;
+    };
     const pricingNote = category.columns.find((c): c is PricingColumn => c.kind === 'pricing')?.note;
     for (const column of category.columns) {
       if (column.kind === 'notice') {
-        const last = leaves.at(-1);
-        const block: Block = { kind: 'notice', title: column.title, text: column.text };
-        if (last && leaves.length > start && leafHeight(last) + 110 <= BUDGET) last.blocks.push(block);
-        else
-          leaves.push({
-            key: sectionKey(category.id, column.title),
-            categoryId: category.id,
-            categoryLabel: category.label,
-            sectionKey: sectionKey(category.id, column.title),
-            label: column.title,
-            blocks: [block],
-            part: 1,
-            parts: 1,
-          });
+        place(
+          { kind: 'notice', sectionKey: sectionKey(category.id, column.title), title: column.title, text: column.text },
+          110,
+        );
         continue;
       }
       if (column.kind === 'pricing') {
-        leaves.push({
-          key: sectionKey(category.id, 'pricing'),
-          categoryId: category.id,
-          categoryLabel: category.label,
-          sectionKey: sectionKey(category.id, 'pricing'),
-          label: category.label,
-          note: column.note,
-          blocks: [{ kind: 'pricing', groups: column.groups }],
-          part: 1,
-          parts: 1,
-        });
+        place(
+          {
+            kind: 'pricing',
+            sectionKey: sectionKey(category.id, 'pricing'),
+            title: category.label,
+            note: column.note,
+            groups: column.groups,
+          },
+          SECTION + NOTE + pricingHeight(column.groups),
+        );
         continue;
       }
       const key = sectionKey(category.id, column.title);
@@ -198,33 +216,46 @@ export function buildLeaves(menu: MenuCategory[], sort: Sort): Leaf[] {
       );
       // Açai bowls carry no price of their own: the section note points to the size table.
       const note = column.note ?? (column.items.some((i) => i.kind === 'acai') ? pricingNote : undefined);
-      const pages: BookItem[][] = [];
-      let used = HEADING + (note ? NOTE : 0) + (column.wine ? 26 : 0);
+      let block: Extract<Block, { kind: 'items' }> | null = null;
       for (const entry of entries) {
         const h = itemHeight(entry.item);
-        const page = pages.at(-1);
-        if (page && used + h <= BUDGET) {
-          page.push(entry);
+        if (block && used + h <= BUDGET) {
+          block.items.push(entry);
           used += h;
-        } else {
-          pages.push([entry]);
-          used = HEADING + (pages.length === 1 && note ? NOTE : 0) + (column.wine ? 26 : 0) + h;
+          continue;
         }
+        const continued: boolean = block !== null;
+        const head = SECTION + (!continued && note ? NOTE : 0) + (column.wine ? WINE_HEAD : 0);
+        // Never leave a section title alone at the foot of a page.
+        if (used + head + h > BUDGET && pages.at(-1)!.length) newPage();
+        block = {
+          kind: 'items',
+          sectionKey: key,
+          title: column.title,
+          note: continued ? undefined : note,
+          continued,
+          items: [entry],
+          wine: Boolean(column.wine),
+        };
+        pages.at(-1)!.push(block);
+        used += head + h;
       }
-      pages.forEach((items, index) =>
+    }
+    pages
+      .filter((blocks) => blocks.length)
+      .forEach((blocks, index, all) =>
         leaves.push({
-          key: `${key}#${index + 1}`,
+          key: `${category.id}#${index + 1}`,
           categoryId: category.id,
           categoryLabel: category.label,
-          sectionKey: key,
-          label: column.title,
-          note: index === 0 ? note : undefined,
-          blocks: [{ kind: 'items', items, wine: Boolean(column.wine) }],
+          sectionKey: blocks[0]!.sectionKey,
+          sections: [...new Set(blocks.map((b) => b.sectionKey))],
+          label: category.label,
+          blocks,
           part: index + 1,
-          parts: pages.length,
+          parts: all.length,
         }),
       );
-    }
   }
   return [
     {
@@ -232,6 +263,7 @@ export function buildLeaves(menu: MenuCategory[], sort: Sort): Leaf[] {
       categoryId: '',
       categoryLabel: '',
       sectionKey: CONTENTS,
+      sections: [],
       label: 'Contents',
       blocks: [],
       part: 1,
@@ -239,16 +271,6 @@ export function buildLeaves(menu: MenuCategory[], sort: Sort): Leaf[] {
     },
     ...leaves,
   ];
-}
-
-function leafHeight(leaf: Leaf): number {
-  let h = HEADING + (leaf.note ? NOTE : 0);
-  for (const block of leaf.blocks) {
-    if (block.kind === 'items') h += (block.wine ? 26 : 0) + block.items.reduce((s, e) => s + itemHeight(e.item), 0);
-    else if (block.kind === 'pricing') h += pricingHeight(block.groups);
-    else h += 110;
-  }
-  return h;
 }
 
 // ── URL view state ───────────────────────────────────────────────────────────
@@ -286,6 +308,7 @@ export function viewToSearch(view: MenuView): string {
 export function leafForHash(leaves: Leaf[], hash: string): number {
   const target = decodeURIComponent(hash.replace(/^#/, ''));
   if (!target) return -1;
-  const bySection = leaves.findIndex((l) => l.sectionKey === target);
+  // A section that continues across pages opens on the page where it starts.
+  const bySection = leaves.findIndex((l) => l.sections.includes(target));
   return bySection >= 0 ? bySection : leaves.findIndex((l) => l.categoryId === target);
 }
