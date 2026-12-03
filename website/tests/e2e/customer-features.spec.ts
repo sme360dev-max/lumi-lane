@@ -3,7 +3,10 @@ import { MENU } from '../../src/data/menu';
 
 const bag = (page: Page) => page.getByRole('button', { name: /^Shopping bag,/ });
 const drawer = (page: Page) => page.getByRole('dialog', { name: 'Shopping bag' });
-const item = (page: Page, id: string) => page.locator(`[data-item-id="${id}"]`);
+const item = (page: Page, id: string) => page.locator(`.menu-spread [data-item="${id}"]`);
+const sheet = (page: Page) => page.getByTestId('item-sheet');
+const chapter = (page: Page, label: string) =>
+  page.getByRole('navigation', { name: 'Menu categories' }).getByRole('button', { name: label, exact: true });
 const subtotal = (page: Page) => drawer(page).getByLabel('Subtotal in Australian dollars');
 const cors = { 'access-control-allow-origin': '*' };
 const ACCOUNT = {
@@ -118,14 +121,17 @@ test('sign up validates, creates the account and opens My account', async ({ pag
 });
 
 test('cart and menu synchronize and persist through navigation and reload', async ({ page }) => {
-  await page.goto('/menu/');
+  await page.goto('/menu/#brunch');
   const breakfast = item(page, 'brunch-lumi-breakfast');
-  await breakfast.getByRole('button', { name: 'Add Lumi Breakfast' }).click();
-  await breakfast.getByRole('button', { name: 'Increase quantity of Lumi Breakfast' }).click();
-  await page.getByRole('tab', { name: 'Coffee & Drinks' }).click();
+  await breakfast.getByRole('button', { name: 'Add Lumi Breakfast to your order' }).click();
+  await breakfast.getByTestId('open-brunch-lumi-breakfast').click();
+  await sheet(page).getByRole('button', { name: 'Increase quantity of Lumi Breakfast' }).click();
+  await expect(sheet(page).getByLabel('Lumi Breakfast quantity')).toHaveText('2');
+  await page.keyboard.press('Escape');
+  await chapter(page, 'Coffee & Drinks').click();
   await expect(breakfast).toBeHidden();
-  await page.getByRole('tab', { name: 'Brunch' }).click();
-  await expect(breakfast.getByLabel('Lumi Breakfast quantity')).toHaveText('2');
+  await chapter(page, 'Brunch').click();
+  await expect(breakfast.getByRole('button', { name: 'Add Lumi Breakfast to your order (2 in your order)' })).toBeVisible();
   await bag(page).click();
   await expect(subtotal(page)).toHaveText('$51.80 AUD');
   await drawer(page).getByRole('button', { name: 'Decrease quantity of Lumi Breakfast' }).click();
@@ -137,7 +143,7 @@ test('cart and menu synchronize and persist through navigation and reload', asyn
   await expect(checkout.getByText('Pay at the counter when you collect.', { exact: false })).toBeVisible();
   await checkout.getByRole('button', { name: 'Back to bag' }).click();
   await drawer(page).getByRole('button', { name: 'Continue Shopping' }).click();
-  await expect(breakfast.getByLabel('Lumi Breakfast quantity')).toHaveText('1');
+  await expect(breakfast.getByRole('button', { name: 'Add Lumi Breakfast to your order (1 in your order)' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'About' }).click();
   await expect(page).toHaveURL(/\/about\/$/);
   await expect(bag(page)).toHaveAccessibleName('Shopping bag, 1 item');
@@ -148,24 +154,28 @@ test('cart and menu synchronize and persist through navigation and reload', asyn
   await expect(drawer(page).getByText('Your bag is empty.')).toBeVisible();
   await drawer(page).getByRole('link', { name: 'Continue Shopping' }).click();
   await expect(page).toHaveURL(/\/menu\/$/);
-  await expect(breakfast.getByRole('button', { name: 'Add Lumi Breakfast' })).toBeEnabled();
+  await chapter(page, 'Brunch').click();
+  await expect(breakfast.getByRole('button', { name: 'Add Lumi Breakfast to your order', exact: true })).toBeEnabled();
 });
 
 test('adds only selected menu variants at their published prices', async ({ page }) => {
   await page.goto('/menu/#acai');
-  const acai = item(page, 'acai-lumi');
+  await item(page, 'acai-lumi').getByRole('button', { name: 'Choose an option for Lumi' }).click();
+  const acai = sheet(page);
   const size = acai.getByRole('combobox');
   await expect(acai.getByRole('button', { name: 'Add Lumi', exact: true })).toBeDisabled();
   await size.selectOption({ label: 'Takeaway · Small · $16.90' });
   await acai.getByRole('button', { name: 'Add Lumi, Takeaway · Small' }).click();
   await size.selectOption({ label: 'Takeaway · Large · $20.40' });
   await acai.getByRole('button', { name: 'Add Lumi, Takeaway · Large' }).click();
-  await page.getByRole('tab', { name: 'Bar' }).click();
-  const wine = item(page, 'bar-pikes-traditional-riesling');
+  await page.keyboard.press('Escape');
+  await page.goto('/menu/?item=bar-pikes-traditional-riesling');
+  const wine = sheet(page);
   await wine.getByRole('combobox').selectOption({ label: 'Bottle · $46.00' });
   await wine.getByRole('button', { name: /Add Pikes.*Bottle/ }).click();
-  const glassOnly = item(page, 'bar-the-lane-lois-blanc-de-blancs-200ml');
-  await expect(glassOnly.getByRole('option', { name: /Bottle/ })).toHaveCount(0);
+  await page.goto('/menu/?item=bar-the-lane-lois-blanc-de-blancs-200ml');
+  await expect(sheet(page).getByRole('option', { name: /Bottle/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await bag(page).click();
   await expect(drawer(page).getByText('Takeaway · Small', { exact: true })).toBeVisible();
   await expect(drawer(page).getByText('Takeaway · Large', { exact: true })).toBeVisible();
@@ -217,9 +227,9 @@ test('an existing live menu refresh updates cart prices and removes unavailable 
     await hold;
     await route.fulfill({ json: { categories: updated } });
   });
-  await page.goto('/menu/');
-  await item(page, 'brunch-lumi-breakfast').getByRole('button', { name: 'Add Lumi Breakfast' }).click();
-  await item(page, 'brunch-omelette-lane').getByRole('button', { name: 'Add Omelette Lane' }).click();
+  await page.goto('/menu/#brunch');
+  await item(page, 'brunch-lumi-breakfast').getByRole('button', { name: 'Add Lumi Breakfast to your order' }).click();
+  await item(page, 'brunch-omelette-lane').getByRole('button', { name: 'Add Omelette Lane to your order' }).click();
   await bag(page).click();
   await expect(subtotal(page)).toHaveText('$47.80 AUD');
   release();
@@ -255,8 +265,8 @@ test('checkout places a pickup order and empties the bag', async ({ page }) => {
       },
     });
   });
-  await page.goto('/menu/');
-  await item(page, 'brunch-lumi-breakfast').getByRole('button', { name: 'Add Lumi Breakfast' }).click();
+  await page.goto('/menu/#brunch');
+  await item(page, 'brunch-lumi-breakfast').getByRole('button', { name: 'Add Lumi Breakfast to your order' }).click();
   await bag(page).click();
   await drawer(page).getByRole('button', { name: 'Checkout', exact: true }).click();
   const checkout = page.getByRole('dialog', { name: 'Checkout' });

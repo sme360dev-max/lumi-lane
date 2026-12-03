@@ -71,34 +71,115 @@ test('primary navigation, active state, back/forward', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('every menu category renders all of its items and prices', async ({ page }) => {
+const chapter = (page: Page, label: string) =>
+  page.getByRole('navigation', { name: 'Menu categories' }).getByRole('button', { name: label, exact: true });
+
+/** Opens the book at a tab and pages forward until the tab ends, collecting every item shown. */
+async function readTab(page: Page, categoryId: string, label: string) {
+  await chapter(page, label).click();
+  await expect(chapter(page, label)).toHaveAttribute('aria-current', 'true');
+  const seen = new Map<string, string>();
+  for (let guard = 0; guard < 40; guard++) {
+    for (const el of await page.locator(`.menu-spread [data-category="${categoryId}"]`).all()) {
+      const id = (await el.getAttribute('data-item'))!;
+      const price = el.locator('[data-price]');
+      seen.set(id, (await price.count()) ? ((await price.textContent()) ?? '').replace(/\s+/g, ' ').trim() : '');
+    }
+    const next = page.getByTestId('menu-next');
+    if (await next.isDisabled()) break;
+    const position = await page.getByTestId('menu-position').textContent();
+    await next.click();
+    await expect(page.getByTestId('menu-position')).not.toHaveText(position ?? '');
+    const shown = await page.locator('.menu-spread [data-category]').evaluateAll((els) =>
+      els.map((e) => (e as HTMLElement).dataset.category),
+    );
+    if (shown.length && !shown.includes(categoryId)) break;
+  }
+  return seen;
+}
+
+test('the menu book shows every item of every tab, with its printed price', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/menu/');
+  await expect(page.getByTestId('menu-cover')).toBeVisible();
   for (const cat of MENU) {
-    await page.getByRole('tab', { name: cat.label }).click();
-    await expect(page.getByRole('tab', { name: cat.label })).toHaveAttribute('aria-selected', 'true');
-    const panel = page.getByRole('tabpanel', { name: cat.label });
-    await expect(panel).toBeVisible();
     const items = cat.columns.flatMap((c) => (c.kind === 'list' ? c.items : []));
-    await expect(panel.locator('[data-item-id]')).toHaveCount(items.length);
-    const names = await panel.locator('h4').allTextContents();
-    expect(names).toEqual(items.map((i) => i.name));
-    for (const it of items)
-      if (it.kind === 'std') await expect(panel.locator(`[data-item-id="${it.id}"] [data-price]`)).toHaveText(it.price);
+    const seen = await readTab(page, cat.id, cat.label);
+    expect([...seen.keys()].sort(), cat.label).toEqual(items.map((i) => i.id).sort());
+    expect(seen.size, `${cat.label} item count`).toBe(items.length);
+    for (const it of items) if (it.kind === 'std') expect(seen.get(it.id), it.id).toBe(it.price);
   }
   await expect(page).toHaveURL(/#bar$/);
 });
 
-test('menu tabs: keyboard, deep link, refresh, back', async ({ page }) => {
+test('wine rows show both the glass and the bottle price', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const wines = MENU.flatMap((c) =>
+    c.columns.flatMap((col) => (col.kind === 'list' ? col.items.filter((i) => i.kind === 'wine') : [])),
+  );
+  const both = wines.find((w) => w.kind === 'wine' && w.glass !== '-' && w.bottle !== '-');
+  if (!both || both.kind !== 'wine') throw new Error('Expected a wine sold by the glass and by the bottle');
+  await page.goto(`/menu/?q=${encodeURIComponent(both.name)}`);
+  const row = page.locator(`[data-item="${both.id}"]`);
+  await expect(row.locator('[data-price]')).toHaveText(`Glass: ${both.glass}Bottle: ${both.bottle}`);
+  await expect(row).toContainText(both.region);
+  await page.locator(`[data-testid="open-${both.id}"]`).click();
+  const sheet = page.getByTestId('item-sheet');
+  await expect(sheet.getByText('By the glass')).toBeVisible();
+  await expect(sheet.getByText('By the bottle')).toBeVisible();
+  await expect(sheet).toContainText(both.glass);
+  await expect(sheet).toContainText(both.bottle);
+});
+
+test('menu search finds names and descriptions, and shows an empty state', async ({ page }) => {
+  await page.goto('/menu/');
+  const all = MENU.flatMap((c) => c.columns.flatMap((col) => (col.kind === 'list' ? col.items : [])));
+  const expected = all.filter((i) =>
+    `${i.name} ${'description' in i ? (i.description ?? '') : ''}`.toLowerCase().includes('eggs'),
+  );
+  await page.getByTestId('menu-search').fill('eggs');
+  await expect(page.getByTestId('menu-count')).toHaveText(`${expected.length} matches for “eggs”`);
+  await expect(page.getByTestId('menu-flat').locator('[data-item]')).toHaveCount(expected.length);
+  await expect(page).toHaveURL(/\?q=eggs$/);
+  await page.getByTestId('menu-search').fill('granola');
+  await expect(page.getByTestId('menu-flat').locator('[data-item]').first()).toBeVisible();
+  await page.getByTestId('menu-search').fill('zzqx');
+  await expect(page.getByTestId('menu-empty')).toBeVisible();
+  await page.getByTestId('clear-search').click();
+  await expect(page.getByTestId('menu-search')).toHaveValue('');
+  await expect(page.getByTestId('menu-cover')).toBeVisible();
+});
+
+test('menu sort orders by price, using the glass price for wine', async ({ page }) => {
+  await page.goto('/menu/?q=shiraz&sort=price-asc');
+  await expect(page.getByTestId('menu-count')).toBeVisible();
+  const prices = await page
+    .getByTestId('menu-flat')
+    .locator('[data-price]')
+    .evaluateAll((els) => els.map((e) => Number((e.textContent ?? '').match(/\d+\.\d+/)?.[0])));
+  expect(prices.length).toBeGreaterThan(1);
+  expect(prices).toEqual([...prices].sort((a, b) => a - b));
+});
+
+test('menu book: deep link, refresh, page turns, keyboard, back', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/menu/#coffee');
-  await expect(page.getByRole('tab', { name: 'Coffee & Drinks' })).toHaveAttribute('aria-selected', 'true');
+  await expect(chapter(page, 'Coffee & Drinks')).toHaveAttribute('aria-current', 'true');
   await page.reload();
-  await expect(page.getByRole('tab', { name: 'Coffee & Drinks' })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Coffee & Drinks' }).focus();
+  await expect(chapter(page, 'Coffee & Drinks')).toHaveAttribute('aria-current', 'true');
+  const position = page.getByTestId('menu-position');
+  const before = await position.textContent();
+  await page.getByTestId('menu-stage').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Bar' })).toBeFocused();
-  await expect(page.getByRole('tab', { name: 'Bar' })).toHaveAttribute('aria-selected', 'true');
+  await expect(position).not.toHaveText(before ?? '');
+  await page.keyboard.press('ArrowLeft');
+  await expect(position).toHaveText(before ?? '');
+  await chapter(page, 'Bar').click();
+  await expect(page).toHaveURL(/#bar$/);
   await page.goBack();
-  await expect(page.getByRole('tab', { name: 'Coffee & Drinks' })).toHaveAttribute('aria-selected', 'true');
+  await expect(chapter(page, 'Coffee & Drinks')).toHaveAttribute('aria-current', 'true');
+  await page.getByTestId('menu-close').click();
+  await expect(page.getByTestId('menu-cover')).toBeVisible();
 });
 
 test('legacy hash links redirect to the real routes', async ({ page }) => {
@@ -106,7 +187,7 @@ test('legacy hash links redirect to the real routes', async ({ page }) => {
   await expect(page).toHaveURL(/\/book\/$/);
   await page.goto('/#menu/acai');
   await expect(page).toHaveURL(/\/menu\/#acai$/);
-  await expect(page.getByRole('tab', { name: 'Açai' })).toHaveAttribute('aria-selected', 'true');
+  await expect(chapter(page, 'Açai')).toHaveAttribute('aria-current', 'true');
 });
 
 test('mega menu opens on hover, links to a category, closes on Escape', async ({ page, isMobile }, info) => {
@@ -121,5 +202,5 @@ test('mega menu opens on hover, links to a category, closes on Escape', async ({
   await page.getByRole('navigation', { name: 'Primary' }).getByRole('button', { name: 'Menu' }).hover();
   await mega.getByRole('link', { name: /Bar/ }).click();
   await expect(page).toHaveURL(/\/menu\/#bar$/);
-  await expect(page.getByRole('tab', { name: 'Bar' })).toHaveAttribute('aria-selected', 'true');
+  await expect(chapter(page, 'Bar')).toHaveAttribute('aria-current', 'true');
 });

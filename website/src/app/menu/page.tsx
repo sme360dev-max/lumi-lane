@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { PageShell } from '@/components/layout/PageShell';
 import { MENU_PAGE } from '@/data/content';
 import { LiveMenu } from '@/features/menu/LiveMenu';
+import '@/features/menu/menu-book.css';
 
 export const metadata: Metadata = {
   title: 'Menu',
@@ -11,10 +12,20 @@ export const metadata: Metadata = {
   alternates: { canonical: '/menu/' },
 };
 
+/** A deep link (/menu/#bar, ?q=…, ?item=…) opens the book on load: hide it until it has opened there. */
+const PENDING = `(() => {
+  const shell = document.currentScript.parentElement;
+  const params = new URLSearchParams(location.search);
+  if (location.hash.length < 2 && !['q', 'item'].some((key) => params.get(key))) return;
+  shell.dataset.menuPending = '';
+  setTimeout(() => delete shell.dataset.menuPending, 1800);
+})();`;
+
 export default function MenuPage() {
   return (
     <PageShell>
-      <div className="mx-auto max-w-6xl">
+      <div className="lumi-menu mx-auto max-w-6xl" suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: PENDING }} />
         <PageHeader eyebrow={MENU_PAGE.eyebrow} title={MENU_PAGE.title}>
           <p className="mx-auto mt-6 max-w-[44ch] text-sm leading-relaxed text-cocoa/65">{MENU_PAGE.intro}</p>
         </PageHeader>

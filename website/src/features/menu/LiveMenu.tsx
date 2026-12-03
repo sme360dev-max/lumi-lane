@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useCart } from '@/features/cart/CartProvider';
 import { isMenu } from './menuData';
-import { MenuTabs } from './MenuTabs';
+import { MenuBook } from './MenuBook';
 
 /** Long enough for the free Render service to wake up. */
 const TIMEOUT_MS = 60_000;
@@ -36,5 +36,5 @@ export function LiveMenu() {
     };
   }, [replaceMenu]);
 
-  return <MenuTabs categories={menu} />;
+  return <MenuBook categories={menu} />;
 }
