@@ -1,5 +1,7 @@
 /* The Website content pages (templates/content/page.html). Colours and type come from the admin skin. */
-.wc { max-width: 76rem; }
+.wc { max-width: 76rem; container: wc / inline-size; }
+/* The layout follows the room there is (@container), not the window: the sidebar, the list beside the form
+   and a zoomed browser all take some of it. */
 .wc-head { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.5rem; margin-bottom: 1rem; }
 .hv-admin .wc-head h1 { margin: 0; font-family: var(--font-family-display); font-size: 1.9rem; font-weight: 600; line-height: 1.15; }
 .wc-state { flex: 1 1 18rem; min-width: 0; padding-left: 1.5rem; border-left: 1px solid var(--hv-line-strong); }
@@ -9,7 +11,7 @@
 .hv-admin .wc-state-sub { color: var(--hv-muted); font-size: .8rem; }
 
 /* one tab for each page of the website */
-.wc-tabs { display: flex; gap: .25rem 1.5rem; overflow: auto hidden; margin-bottom: 1.5rem; border-bottom: 1px solid var(--hv-line-strong); scrollbar-width: none; }
+.wc-tabs { display: flex; gap: .25rem 1.5rem; overflow: auto hidden; margin-bottom: .25rem; border-bottom: 1px solid var(--hv-line-strong); scrollbar-width: none; }
 .hv-admin .wc-tabs a { flex: none; padding: .7rem 0; border-bottom: 2px solid transparent; color: var(--hv-text-2); font-size: .9rem; white-space: nowrap; }
 .hv-admin .wc-tabs a:hover { color: var(--hv-accent-text); }
 .hv-admin .wc-tabs a[aria-current] { border-bottom-color: var(--hv-accent); color: var(--hv-text); font-weight: 600; }
@@ -18,7 +20,7 @@
 
 .wc-layout { display: grid; gap: 1.5rem; }
 .wc-side { display: none; }
-@media (min-width: 1180px) {
+@container wc (min-width: 56rem) {
     .wc-layout { grid-template-columns: 12.5rem minmax(0, 1fr); gap: 2.25rem; }
     .wc-side { position: sticky; top: 5.5rem; display: block; align-self: start; }
 }
@@ -32,13 +34,13 @@
 .wc-side b { color: var(--hv-bad-fg); }
 
 /* a card for each part of the page, a row for each line */
-.wc-form { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.wc-form { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; container: wc-form / inline-size; }
 .hv-admin .wc-intro { margin: 0; color: var(--hv-text-2); }
 .wc-card { padding: 1.4rem 1.6rem 1.5rem; scroll-margin-top: 5.5rem; }
 .hv-admin .wc-card h2 { margin: 0 0 .9rem; padding: 0; background: none; color: var(--hv-text); font-family: var(--font-family-display); font-size: 1.25rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .hv-admin .wc-section-note { margin: -.6rem 0 .9rem; color: var(--hv-muted); font-size: .85rem; }
 .wc-line { display: grid; gap: .35rem 1.5rem; padding: .8rem 0; border-top: 1px solid var(--hv-line); }
-@media (min-width: 720px) { .wc-line { grid-template-columns: 11.5rem minmax(0, 1fr); } }
+@container wc-form (min-width: 40rem) { .wc-line:not(.is-hours) { grid-template-columns: 11.5rem minmax(0, 1fr); } }
 .hv-admin .wc-label { display: block; width: auto; min-width: 0; margin: 0; padding: .55rem 0 0; color: var(--hv-text); font-size: .88rem; font-weight: 500; line-height: 1.4; }
 .wc-input { min-width: 0; }
 .hv-admin .wc .hv-field, .hv-admin #content-main .wc .hv-field, .hv-admin .wc textarea { width: 100%; max-width: 42rem; }
@@ -51,7 +53,7 @@
 .hv-admin .wc ul.errorlist { margin: .4rem 0 0; padding: 0; color: var(--hv-bad-fg); font-size: .84rem; font-weight: 500; list-style: none; }
 .hv-admin .wc .is-wrong .hv-field { border-color: var(--hv-bad-fg); }
 
-/* opening hours: one line a day */
+/* opening hours: one line a day, across the whole card */
 .wc-hours { display: grid; gap: .4rem; }
 .wc-hours-row { display: grid; grid-template-columns: 6rem 8.5rem auto 8.5rem auto; gap: .6rem; align-items: center; justify-content: start; }
 .hv-admin .wc-hours-row input[type="time"] { width: 100%; min-width: 0; }
@@ -80,8 +82,10 @@
 
 .wc-save { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: flex-end; gap: .6rem; padding: .9rem 0; border-top: 1px solid var(--hv-line-strong); background: var(--hv-bg); }
 .hv-admin .wc-save p { margin: 0 auto 0 0; color: var(--hv-text-2); font-size: .88rem; }
-@media (max-width: 719px) {
+@container wc (max-width: 40rem) {
     .wc-state { flex-basis: 100%; order: 3; padding-left: 0; border-left: 0; }
+}
+@container wc-form (max-width: 39.99rem) {
     .wc-card { padding: 1.1rem 1.1rem 1.2rem; }
     .hv-admin .wc-label { padding-top: 0; }
     .wc-hours-row { grid-template-columns: 1fr auto 1fr; padding-bottom: .6rem; border-bottom: 1px solid var(--hv-line); }

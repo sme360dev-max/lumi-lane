@@ -66,8 +66,8 @@
           {% if section.note %}<p class="wc-section-note">{{ section.note }}</p>{% endif %}
 
           {% for line in section.lines %}
-            <div class="wc-line{% if line.field.errors %} is-wrong{% endif %}" data-wc-row>
-              {% if line.kind == "hours" %}<span class="wc-label">{{ line.field.label }}</span>{% else %}<label class="wc-label" for="{{ line.field.id_for_label }}">{{ line.field.label }}</label>{% endif %}
+            <div class="wc-line{% if line.kind == "hours" %} is-hours{% endif %}{% if line.field.errors %} is-wrong{% endif %}" data-wc-row>
+              {% if line.kind != "hours" %}<label class="wc-label" for="{{ line.field.id_for_label }}">{{ line.field.label }}</label>{% endif %}
               <div class="wc-input">
                 {{ line.field }}{{ line.field.errors }}
                 {% if line.field.help_text %}<p class="wc-note">{{ line.field.help_text }}</p>{% endif %}
