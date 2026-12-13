@@ -9,6 +9,7 @@ import {
   leafForHash,
   parseView,
   search,
+  sectionKey,
   sortItems,
   sortPrice,
   viewToSearch,
@@ -84,8 +85,13 @@ test('search matches names and descriptions, ignoring case and accents', () => {
 test('hash and query string links', () => {
   const leaves = buildLeaves(MENU, 'recommended');
   for (const c of MENU) assert.equal(leaves[leafForHash(leaves, `#${c.id}`)]?.categoryId, c.id);
-  const red = leaves[leafForHash(leaves, '#bar/red')];
-  assert.equal(red?.label, 'Red');
+  // Sections share pages, so a section link opens the page where that section starts.
+  const starts = (hash: string, title: string) =>
+    leaves[leafForHash(leaves, hash)]?.blocks.some((b) => b.kind === 'items' && b.title === title && !b.continued);
+  assert.ok(starts('#bar/red', 'Red'));
+  for (const c of MENU)
+    for (const col of c.columns)
+      if (col.kind === 'list') assert.ok(starts(`#${sectionKey(c.id, col.title)}`, col.title), `${c.id}: ${col.title}`);
   assert.equal(leafForHash(leaves, '#nothing'), -1);
   assert.equal(leafForHash(leaves, ''), -1);
   const id = bookItems(MENU)[0]!.item.id;
