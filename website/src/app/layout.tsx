@@ -3,18 +3,22 @@ import type { ReactNode } from 'react';
 import { PrimaryNav } from '@/components/navigation/PrimaryNav';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
-import { BUSINESS, SITE_URL } from '@/data/business';
+import { BUSINESS, META_DESCRIPTION, SITE_URL } from '@/data/business';
 import { MENU } from '@/data/menu';
+import { HOURS } from '@/data/siteContent';
 import { CartProvider } from '@/features/cart/CartProvider';
+import { cmsPhoto } from '@/lib/cmsPhotos';
 import '@/styles/globals.css';
 
-const DESCRIPTION =
-  'Lumi Lane is a modern Australian coffee house and bar in Lightsview, Adelaide. All-day brunch with a Middle Eastern accent, specialty coffee, açai bowls and South Australian wine.';
+const ogPhoto = cmsPhoto('og');
+const ogImage = ogPhoto
+  ? { url: `${ogPhoto.file}-${ogPhoto.width}.jpg`, width: ogPhoto.width, height: ogPhoto.height }
+  : { url: '/og.jpg', width: 1200, height: 630 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'Lumi Lane · Coffee House & Bar', template: '%s · Lumi Lane' },
-  description: DESCRIPTION,
+  description: META_DESCRIPTION,
   alternates: { canonical: '/' },
   icons: {
     icon: [
@@ -32,7 +36,7 @@ export const metadata: Metadata = {
     description: 'All-day brunch, coffee, açai and evening pours on Fosters Rd, Lightsview SA.',
     url: '/',
     locale: 'en_AU',
-    images: [{ url: '/og.jpg', width: 1200, height: 630 }],
+    images: [ogImage],
   },
   twitter: { card: 'summary_large_image' },
 };
@@ -50,7 +54,7 @@ const jsonLd = {
   '@type': 'CafeOrCoffeeShop',
   name: BUSINESS.name,
   url: `${SITE_URL}/`,
-  image: `${SITE_URL}/og.jpg`,
+  image: `${SITE_URL}${ogImage.url}`,
   telephone: BUSINESS.phone.e164,
   servesCuisine: ['Modern Australian', 'Middle Eastern', 'Coffee'],
   address: {
@@ -61,13 +65,13 @@ const jsonLd = {
     postalCode: BUSINESS.address.postcode,
     addressCountry: BUSINESS.address.country,
   },
-  openingHoursSpecification: BUSINESS.hours.map((h) => ({
+  openingHoursSpecification: HOURS.map((h) => ({
     '@type': 'OpeningHoursSpecification',
     dayOfWeek: h.days,
     opens: h.opens,
     closes: h.closes,
   })),
-  sameAs: ['https://www.instagram.com/lumilane.adl/', 'https://www.tiktok.com/@lumi.lane'],
+  sameAs: BUSINESS.social.map((s) => s.href),
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

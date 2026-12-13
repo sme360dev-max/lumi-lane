@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { PageShell } from '@/components/layout/PageShell';
+import { BUSINESS } from '@/data/business';
 import { VisitView } from '@/features/visit/VisitView';
 
 export const metadata: Metadata = {
   title: 'Visit Us',
   description:
-    'Shop 9, 163/169 Fosters Rd, Lightsview SA 5085. Open 7:00am to 4:00pm Monday to Saturday, 8:00am to 4:00pm Sunday.',
+    `${BUSINESS.address.street}, ${BUSINESS.address.line2}. ` +
+    `Opening hours: ${BUSINESS.hours.map((h) => `${h.label} ${h.time}`).join(', ')}.`,
   alternates: { canonical: '/visit/' },
 };
 

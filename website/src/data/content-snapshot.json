@@ -1,5 +1,13 @@
 {
   "text": {
+    "venue.phone": "0405 555 442",
+    "venue.address1": "Shop 9, 163/169 Fosters Rd,",
+    "venue.address2": "Lightsview SA 5085",
+    "venue.instagram_handle": "@lumilane.adl",
+    "venue.instagram": "https://www.instagram.com/lumilane.adl/?hl=en",
+    "venue.tiktok": "https://www.tiktok.com/@lumi.lane",
+    "venue.facebook": "https://www.facebook.com/profile.php?id=61562074355905&mibextid=LQQJ4d",
+    "meta.description": "Lumi Lane is a modern Australian coffee house and bar in Lightsview, Adelaide. All-day brunch with a Middle Eastern accent, specialty coffee, açai bowls and South Australian wine.",
     "home.eyebrow": "Brewed & Baked Fresh Daily",
     "home.coffee.line1": "Espresso. Milk.",
     "home.coffee.line2": "Crema. Long Blacks.",
@@ -11,6 +19,12 @@
     "home.mezze.line2": "Olives. Beetroot.",
     "home.burger.line1": "Bacon. Egg.",
     "home.burger.line2": "Cheese. Brioche.",
+    "home.story.title1": "A coffee house",
+    "home.story.title2": "with a long table.",
+    "home.story.text": "In Lightsview, we serve specialty coffee and all-day Australian brunch with a Middle Eastern accent.",
+    "home.story.link": "Read our story",
+    "home.link.book": "Plan breakfast, brunch or a drink at our Lightsview coffee house.",
+    "home.link.club": "Eight coffees, the next one's on us. A proposed programme.",
     "menu.eyebrow": "Our Menu",
     "menu.title": "Brunch, coffee & everything in between.",
     "menu.intro": "All-day favourites, coffee, bowls and evening pours.",
@@ -25,7 +39,22 @@
     "about.title1": "A coffee house",
     "about.title2": "with a long table.",
     "about.intro": "Lumi Lane is a modern Australian coffee house and bar in Lightsview, built around long brunches, good coffee and the kind of table you don’t rush to leave.",
+    "about.story_label": "Our story",
+    "about.story_line": "Good coffee. Long lunches. Always room for one more.",
+    "about.life_label": "Life at Lumi Lane",
     "about.day_title": "From seven till four",
+    "about.day_text": "Start with an espresso, settle in for brunch or stay for a glass of South Australian wine and a few plates to share.",
+    "about.scroll.label": "From the kitchen",
+    "about.scroll.line1": "Warm cinnamon scrolls.",
+    "about.scroll.line2": "Soft serve on the side.",
+    "about.mezze.label": "For the table",
+    "about.mezze.line1": "A little of everything.",
+    "about.mezze.line2": "Plenty to share.",
+    "about.dessert.label": "Something sweet",
+    "about.dessert.line1": "Chocolate cupcake.",
+    "about.dessert.line2": "Dark chocolate shards.",
+    "about.kitchen_title": "Modern Australian, seasoned Middle Eastern.",
+    "about.kitchen": "The kitchen cooks Australian brunch with a Middle Eastern accent: labneh under poached eggs, za’atar on smashed avocado, beetroot hummus beside falafel, pomegranate over crisp cauliflower. Familiar plates, seasoned the way we grew up eating.",
     "about.coffee.label": "Coffee",
     "about.coffee.line1": "Espresso from open,",
     "about.coffee.line2": "long blacks through the morning.",
@@ -35,8 +64,8 @@
     "about.bar.label": "Bar",
     "about.bar.line1": "South Australian wine by the glass,",
     "about.bar.line2": "a short cocktail list and small plates.",
-    "about.kitchen_title": "Modern Australian, seasoned Middle Eastern.",
-    "about.kitchen": "The kitchen cooks Australian brunch with a Middle Eastern accent: labneh under poached eggs, za’atar on smashed avocado, beetroot hummus beside falafel, pomegranate over crisp cauliflower. Familiar plates, seasoned the way we grew up eating.",
+    "about.neighbourhood_title": "A place to stay a little longer.",
+    "about.neighbourhood": "We’re on Fosters Road in Lightsview. Drop by for a coffee, meet someone for brunch or bring the whole table together for an occasion.",
     "visit.eyebrow": "Visit Us",
     "visit.title": "Come for the coffee, stay for the vibe.",
     "visit.getting_here_title": "Getting Here",
@@ -53,15 +82,29 @@
     "rewards.eyebrow": "How it works",
     "rewards.title": "Every visit counts.",
     "rewards.intro": "Collect a stamp each visit and we’ll treat you on us.",
-    "rewards.inactive": "Our loyalty programme is taking a short break. Ask the team in store.",
-    "venue.phone": "0405 555 442",
-    "venue.address1": "Shop 9, 163/169 Fosters Rd,",
-    "venue.address2": "Lightsview SA 5085",
-    "venue.hours1.label": "Monday to Saturday",
-    "venue.hours1.time": "7:00am to 4:00pm",
-    "venue.hours2.label": "Sunday",
-    "venue.hours2.time": "8:00am to 4:00pm"
+    "rewards.inactive": "Our loyalty programme is taking a short break. Ask the team in store."
   },
+  "hours": [
+    {
+      "days": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday"
+      ],
+      "opens": "07:00",
+      "closes": "16:00"
+    },
+    {
+      "days": [
+        "Sunday"
+      ],
+      "opens": "08:00",
+      "closes": "16:00"
+    }
+  ],
   "news": [],
   "loyalty": {
     "active": true,

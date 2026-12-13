@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { ResponsivePicture } from '@/components/ui/ResponsivePicture';
-import { HERO, MENU_PAGE } from '@/data/content';
+import { HERO, HOME, MENU_PAGE } from '@/data/content';
 import styles from './ExploreTrail.module.css';
 
 /** Trail order: each new plate is the next dish in this cycle. */
@@ -22,13 +22,13 @@ const LINKS = [
     id: 'home-explore-book',
     title: 'Book a Table',
     href: '/book/',
-    line: 'Plan breakfast, brunch or a drink at our Lightsview coffee house.',
+    line: HOME.bookLine,
   },
   {
     id: 'home-explore-club',
     title: 'Coffee Club',
     href: '/loyalty/',
-    line: "Eight coffees, the next one's on us. A proposed programme.",
+    line: HOME.clubLine,
   },
 ] as const;
 

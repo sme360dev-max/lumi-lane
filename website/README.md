@@ -93,8 +93,9 @@ qa/                    screenshots + QA report
 - Menu: `src/data/menu.ts`. `price` / `glass` / `bottle` are the strings printed on the menu; keep the
   matching `*Cents` value in sync (the unit test checks they agree). If you intentionally change the menu,
   the "matches the original" test will report the difference — update or remove that test then.
-- Opening hours, phone, address, social links: `src/data/business.ts`.
-- Page text: `src/data/content.ts`.
+- Words, photos, opening hours, phone, address, social links: Django admin → Website → Website content. The original wording, used
+  when nothing is saved there, is in `src/data/content.ts` and `src/data/business.ts`; a new line also needs its place in
+  `backend/content/pages.py`, and a new photo place in `scripts/photos.mjs` too.
 - Colours and fonts: `src/styles/tokens.ts` (used by `tailwind.config.ts`).
 - New photos: export AVIF + WebP at the same widths into `public/assets/img/`.
 

@@ -60,9 +60,9 @@ const photos = {
 } as const;
 
 const gallery = [
-  { photo: photos.scroll, label: 'From the kitchen', lines: ['Warm cinnamon scrolls.', 'Soft serve on the side.'] },
-  { photo: photos.mezze, label: 'For the table', lines: ['A little of everything.', 'Plenty to share.'] },
-  { photo: photos.dessert, label: 'Something sweet', lines: ['Chocolate cupcake.', 'Dark chocolate shards.'] },
+  { photo: photos.scroll, ...ABOUT.gallery.scroll },
+  { photo: photos.mezze, ...ABOUT.gallery.mezze },
+  { photo: photos.dessert, ...ABOUT.gallery.dessert },
 ] as const;
 
 const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties;
@@ -119,7 +119,7 @@ export function AboutView() {
           <div className={`${styles.grid} ${styles.heroHeading}`}>
             <h1 className={styles.heroTitle}>
               {ABOUT.title.map((line, index) => (
-                <span key={line} className={styles.line}>
+                <span key={index} className={styles.line}>
                   {index > 0 && ' '}
                   <span className={styles.lineInner} style={delay(100 + index * 120)}>
                     {line}
@@ -148,8 +148,8 @@ export function AboutView() {
                 wait={170}
               />
               <div className={styles.reveal} style={delay(240)}>
-                <p className={`${styles.eyebrow} ${styles.accent}`}>Our story</p>
-                <p className={styles.heroNote}>Good coffee. Long lunches. Always room for one more.</p>
+                <p className={`${styles.eyebrow} ${styles.accent}`}>{ABOUT.storyLabel}</p>
+                <p className={styles.heroNote}>{ABOUT.storyLine}</p>
               </div>
             </div>
           </div>
@@ -159,16 +159,15 @@ export function AboutView() {
       <section aria-labelledby="about-chapters">
         <div className={styles.container}>
           <h2 id="about-chapters" className={`${styles.eyebrow} ${styles.accent}`}>
-            Life at Lumi Lane
+            {ABOUT.lifeLabel}
           </h2>
           <article className={styles.firstChapter} aria-labelledby="about-day">
             <ChapterHeading id="about-day" title={ABOUT.dayTitle}>
-              Start with an espresso, settle in for brunch or stay for a glass of South Australian wine and a few plates
-              to share.
+              {ABOUT.dayText}
             </ChapterHeading>
             <div className={styles.gallery}>
               {gallery.map(({ photo, label, lines }, index) => (
-                <figure key={label} className={styles.galleryItem}>
+                <figure key={photo.name} className={styles.galleryItem}>
                   <StoryPhoto
                     photo={photo}
                     sizes="(min-width: 1044px) 40vw, 100vw"
@@ -203,7 +202,7 @@ export function AboutView() {
             </figure>
             <ul className={styles.details}>
               {ABOUT.day.map((item, index) => (
-                <li key={item.label} className={styles.reveal} style={delay(index * 120)}>
+                <li key={index} className={styles.reveal} style={delay(index * 120)}>
                   <h4>{item.label}</h4>
                   <p>{item.lines.join(' ')}</p>
                 </li>
@@ -220,9 +219,8 @@ export function AboutView() {
             drift={30}
           />
           <div className={`${styles.container} ${styles.chapterPhoto}`}>
-            <ChapterHeading id="about-neighbourhood" title="A place to stay a little longer.">
-              We’re on Fosters Road in Lightsview. Drop by for a coffee, meet someone for brunch or bring the whole
-              table together for an occasion.
+            <ChapterHeading id="about-neighbourhood" title={ABOUT.neighbourhoodTitle}>
+              {ABOUT.neighbourhood}
             </ChapterHeading>
           </div>
         </article>

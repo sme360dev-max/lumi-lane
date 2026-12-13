@@ -1,12 +1,13 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
+import { HOURS } from '@/data/siteContent';
+import { openOn } from '@/lib/hours';
 import { ApiError, api, useSession, type OrderSummary } from '@/features/account/api';
 import type { CartLine } from './cartData';
 
-/** Pickup hours in Adelaide time, as the API checks them: Mon–Sat 7:00–16:00, Sun 8:00–16:00, last pickup 15:45. */
-const OPENS = (weekday: number) => (weekday === 0 ? 8 * 60 : 7 * 60);
-const LAST_PICKUP = 15 * 60 + 45;
+/** Pickup is during opening hours (Adelaide time), the last one 15 minutes before close. The API checks the same. */
+const LAST_PICKUP_BEFORE_CLOSE = 15;
 const LEAD_MINUTES = 20;
 const DAYS = 7;
 
@@ -49,7 +50,9 @@ export function pickupDays() {
     const value = `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
     const earliest = offset === 0 ? now.minutes + LEAD_MINUTES : 0;
     const slots: number[] = [];
-    for (let t = OPENS(day.getUTCDay()); t <= LAST_PICKUP; t += 15) if (t >= earliest) slots.push(t);
+    const open = openOn(HOURS, day.getUTCDay());
+    if (!open) continue;
+    for (let t = open.opens; t <= open.closes - LAST_PICKUP_BEFORE_CLOSE; t += 15) if (t >= earliest) slots.push(t);
     if (!slots.length) continue;
     const name = new Intl.DateTimeFormat('en-AU', {
       weekday: 'long',

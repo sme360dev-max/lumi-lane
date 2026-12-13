@@ -44,7 +44,7 @@ ROLES = {
         },
     ),
     "Menu editor": (
-        "Keeps the menu and website current: prices, sold-out items, page text, news and rewards. Can see bookings.",
+        "Keeps the menu and website current: prices, sold-out items, words and photos, news and rewards. Can see bookings.",
         {
             ("bookings", "bookingrequest"): ("view",),
             **{("menu", m): ALL for m in MENU},

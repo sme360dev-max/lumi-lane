@@ -52,7 +52,7 @@ MODEL_LABELS = {
     "menu.menuitem": "Items & prices",
     "menu.menusection": "Sections",
     "menu.menucategory": "Menu tabs",
-    "content.sitetext": "Page text",
+    "content.sitetext": "Website content",
     "content.newspost": "News & stories",
     "content.loyaltyprogram": "Loyalty programme",
     "loyalty.clubmember": "Members & stamps",

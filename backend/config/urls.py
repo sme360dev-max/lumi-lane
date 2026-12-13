@@ -5,7 +5,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from bookings.views import booking_create, health
-from content.views import content_all, loyalty_detail, news_cover, news_list
+from content.views import content_all, content_photo, loyalty_detail, news_cover, news_list
 from menu.views import menu_list
 from accounts import views as accounts
 from loyalty.views import card as club_card, register
@@ -30,6 +30,7 @@ urlpatterns = [
     path("api/bookings/", booking_create, name="booking-create"),
     path("api/menu/", menu_list, name="menu-list"),
     path("api/content/", content_all, name="content-all"),
+    path("api/content/photos/<slug:digest>/", content_photo, name="content-photo"),
     path("api/news/", news_list, name="news-list"),
     path("api/news/<slug:slug>/cover/", news_cover, name="news-cover"),
     path("api/loyalty/", loyalty_detail, name="loyalty-detail"),

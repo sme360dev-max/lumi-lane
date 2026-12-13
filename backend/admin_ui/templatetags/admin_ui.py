@@ -117,7 +117,7 @@ def website_dashboard():
     try:
         from django.db.models import F
 
-        from content.models import LoyaltyProgram, NewsPost, SiteText
+        from content.models import LoyaltyProgram, NewsPost, SitePhoto, SiteText
 
         now = timezone.now()
         live = NewsPost.objects.filter(is_published=True, published_at__lte=now)
@@ -127,8 +127,7 @@ def website_dashboard():
             "news_live": live.count(),
             "news_scheduled": NewsPost.objects.filter(is_published=True, published_at__gt=now).count(),
             "latest": latest,
-            "texts_edited": SiteText.objects.exclude(value=F("default_value")).count(),
-            "texts_total": SiteText.objects.count(),
+            "edited": SiteText.objects.exclude(value=F("default_value")).exclude(value="").count() + SitePhoto.objects.count(),
             "loyalty": program,
         }
     except Exception:

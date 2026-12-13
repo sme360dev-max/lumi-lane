@@ -1,3 +1,5 @@
+import type { Hours } from '@/lib/hours';
+
 /** Website content served by Django (GET /api/content/), edited in Admin → Website. */
 
 export interface NewsPost {
@@ -35,6 +37,7 @@ export interface Loyalty {
 
 export interface ContentSnapshot {
   text: Record<string, string>;
+  hours: Hours[];
   news: NewsPost[];
   loyalty: Loyalty;
 }

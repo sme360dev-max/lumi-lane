@@ -1,5 +1,6 @@
-// Page copy. Every string can be changed in Django admin (Admin → Website → Page text); the text
+// Page copy. Every string can be changed in Django admin (Admin → Website → Website content); the text
 // written here is the original wording and the fallback when the admin leaves a field blank.
+// A new line also needs its place in backend/content/pages.py; a backend test compares the two.
 import { t } from './siteContent';
 
 type DishImage = 'coffee' | 'choco' | 'food' | 'mezze' | 'burger';
@@ -23,6 +24,17 @@ export const HERO = {
     dish('mezze', 'Mezze board with hummus, beetroot dip, olives and pita', ['Hummus. Pita.', 'Olives. Beetroot.']),
     dish('burger', 'Loaded brioche burger with bacon, egg and cheese', ['Bacon. Egg.', 'Cheese. Brioche.']),
   ] as const,
+};
+
+export const HOME = {
+  storyTitle: [t('home.story.title1', 'A coffee house'), t('home.story.title2', 'with a long table.')] as const,
+  story: t(
+    'home.story.text',
+    'In Lightsview, we serve specialty coffee and all-day Australian brunch with a Middle Eastern accent.',
+  ),
+  storyLink: t('home.story.link', 'Read our story'),
+  bookLine: t('home.link.book', 'Plan breakfast, brunch or a drink at our Lightsview coffee house.'),
+  clubLine: t('home.link.club', "Eight coffees, the next one's on us. A proposed programme."),
 };
 
 export const MENU_PAGE = {
@@ -55,7 +67,19 @@ export const ABOUT = {
     'about.intro',
     'Lumi Lane is a modern Australian coffee house and bar in Lightsview, built around long brunches, good coffee and the kind of table you don’t rush to leave.',
   ),
+  storyLabel: t('about.story_label', 'Our story'),
+  storyLine: t('about.story_line', 'Good coffee. Long lunches. Always room for one more.'),
+  lifeLabel: t('about.life_label', 'Life at Lumi Lane'),
   dayTitle: t('about.day_title', 'From seven till four'),
+  dayText: t(
+    'about.day_text',
+    'Start with an espresso, settle in for brunch or stay for a glass of South Australian wine and a few plates to share.',
+  ),
+  gallery: {
+    scroll: dayLine('scroll', 'From the kitchen', ['Warm cinnamon scrolls.', 'Soft serve on the side.']),
+    mezze: dayLine('mezze', 'For the table', ['A little of everything.', 'Plenty to share.']),
+    dessert: dayLine('dessert', 'Something sweet', ['Chocolate cupcake.', 'Dark chocolate shards.']),
+  },
   day: [
     dayLine('coffee', 'Coffee', ['Espresso from open,', 'long blacks through the morning.']),
     dayLine('kitchen', 'Kitchen', ['All-day brunch,', 'seven till four; eight on Sundays.']),
@@ -65,6 +89,11 @@ export const ABOUT = {
   kitchen: t(
     'about.kitchen',
     'The kitchen cooks Australian brunch with a Middle Eastern accent: labneh under poached eggs, za’atar on smashed avocado, beetroot hummus beside falafel, pomegranate over crisp cauliflower. Familiar plates, seasoned the way we grew up eating.',
+  ),
+  neighbourhoodTitle: t('about.neighbourhood_title', 'A place to stay a little longer.'),
+  neighbourhood: t(
+    'about.neighbourhood',
+    'We’re on Fosters Road in Lightsview. Drop by for a coffee, meet someone for brunch or bring the whole table together for an occasion.',
   ),
 };
 
@@ -95,7 +124,7 @@ export const NEWS_PAGE = {
 };
 
 export const REWARDS_PAGE = {
-  eyebrow: t('rewards.eyebrow', 'Lumi Rewards'),
+  eyebrow: t('rewards.eyebrow', 'How it works'),
   title: t('rewards.title', 'Every visit counts.'),
   intro: t('rewards.intro', 'Collect a stamp each visit and we’ll treat you on us.'),
   inactive: t('rewards.inactive', 'Our loyalty programme is taking a short break. Ask the team in store.'),

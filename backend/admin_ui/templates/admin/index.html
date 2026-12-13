@@ -144,9 +144,9 @@
       {% endif %}
       {% if perms.content.view_sitetext %}
         <a href="{% url 'admin:content_sitetext_changelist' %}">
-          <small>{% icon 'edit' %}Page text</small>
-          <strong>{{ site.texts_edited }} of {{ site.texts_total }} edited</strong>
-          <span>Headlines, intros, opening hours, phone</span>
+          <small>{% icon 'edit' %}Website content</small>
+          <strong>{% if site.edited %}{{ site.edited }} changed from the original{% else %}All original{% endif %}</strong>
+          <span>Words, photos, opening hours, phone</span>
         </a>
       {% endif %}
     </div>

@@ -100,7 +100,12 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    # hashed, compressed files in production (after collectstatic); plain files locally and in tests
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -113,7 +118,7 @@ PUBLIC_BACKEND_URL = os.getenv("PUBLIC_BACKEND_URL", "")
 PUBLIC_BACKEND_URL = PUBLIC_BACKEND_URL.rstrip("/")
 # The public website, for "Open website" links in the admin. Defaults to the first CORS origin.
 PUBLIC_WEBSITE_URL = (os.getenv("PUBLIC_WEBSITE_URL", "") or (CORS_ALLOWED_ORIGINS[:1] or [""])[0]).rstrip("/")
-# Cloudflare Pages deploy hook: saving page text, news or the loyalty programme rebuilds the website.
+# Cloudflare Pages deploy hook: Publish in Website content, and saving news or the loyalty programme, rebuild the website.
 WEBSITE_DEPLOY_HOOK_URL = os.getenv("WEBSITE_DEPLOY_HOOK_URL", "").strip()
 if not DEBUG:
     missing = [

@@ -273,10 +273,7 @@ export function BookingForm() {
                   </figure>
                 ))}
               </div>
-              <a
-                href="https://www.instagram.com/lumilane.adl/"
-                className="mt-4 inline-block text-sm underline underline-offset-4"
-              >
+              <a href={BUSINESS.social[0].href} className="mt-4 inline-block text-sm underline underline-offset-4">
                 More from {BUSINESS.instagramHandle}
               </a>
             </section>

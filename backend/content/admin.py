@@ -1,22 +1,30 @@
 import io
+import json
 
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
+from django.contrib.admin.models import CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.db.models import BooleanField, Count, ExpressionWrapper, Q
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.formats import date_format
 from django.utils.html import format_html, format_html_join
+from django.views.decorators.http import require_POST
 
 from admin_ui.tabs import QuickTabsMixin
 
-from .defaults import PAGES
-from .models import LoyaltyMilestone, LoyaltyProgram, NewsPost, SiteText, money
-from .publish import OFF, request_rebuild, rebuild_message
+from .forms import ContentForm, week_rows
+from .models import LoyaltyMilestone, LoyaltyProgram, NewsPost, Publish, SitePhoto, SiteText, money
+from .pages import IMAGES, PAGES, page_fields
+from .pages import page as find_page
+from .publish import can_publish, has_local_website, publish, refresh_local, request_rebuild, website_state
 
 MAX_UPLOAD = 8 * 1024 * 1024
 COVER_MAX = (1600, 1600)
@@ -27,9 +35,7 @@ def website_url(path=""):
 
 
 class PublishOnSaveMixin:
-    """After any save or delete, ask the website to rebuild and say what happens next, once per request."""
-
-    shows_live = False  # True when the website also loads this live (news, rewards)
+    """News and the loyalty programme: the website loads them live. Saving also asks for a build, for search engines."""
 
     def _changed(self, request):
         request._website_changed = True
@@ -49,7 +55,8 @@ class PublishOnSaveMixin:
     def _announce(self, request):
         if getattr(request, "_website_changed", False) and not getattr(request, "_website_announced", False):
             request._website_announced = True
-            messages.info(request, rebuild_message(request_rebuild(), live=self.shows_live))
+            request_rebuild()
+            messages.info(request, "It shows on the website within a minute.")
 
     def changelist_view(self, request, extra_context=None):
         response = super().changelist_view(request, extra_context)
@@ -67,119 +74,163 @@ class PublishOnSaveMixin:
         return response
 
 
-# --- Page text --------------------------------------------------------------------------------
+# --- Website content -------------------------------------------------------------------------
 
 
-class SiteTextListForm(forms.ModelForm):
-    class Meta:
-        model = SiteText
-        fields = ("value",)
-        widgets = {"value": forms.Textarea(attrs={"rows": 1, "data-hv-autogrow": "", "class": "hv-text-cell"})}
+def _original(spec):
+    """The website's own line, to read."""
+    if spec["kind"] == "hours":
+        return ", ".join(f"{row['days']} {row['open']} to {row['close']}" for row in spec["default"])
+    return spec["default"]
 
 
-@admin.action(description="Put back the original text", permissions=("change",))
-def reset_to_original(modeladmin, request, queryset):
-    changed = 0
-    for row in queryset:
-        if row.is_changed:
-            row.value = row.default_value
-            row.save(update_fields=("value", "updated_at"))
-            changed += 1
-    if changed:
-        request._website_changed = True
-    modeladmin.message_user(request, f"Put back the original text for {changed} item{'s' if changed != 1 else ''}.")
+def _sections(page, form):
+    """The form's fields in the order of the page, with what the template needs beside each one."""
+    out = []
+    for section in page["sections"]:
+        lines = []
+        for spec in section["fields"]:
+            row = form.rows.get(spec["key"])
+            lines.append({
+                "field": form[spec["key"]],
+                "kind": spec["kind"],
+                "original": _original(spec) if row and row.is_changed else "",
+                # what "Use the original" puts in the field (static/content/website-content.js)
+                "restore": json.dumps(week_rows(spec["default"])) if spec["kind"] == "hours" else spec["default"],
+            })
+        pictures = []
+        for slot in section["images"]:
+            info, photo, ratio = IMAGES[slot], form.photos.get(slot), IMAGES[slot].get("ratio")
+            upload = form[f"photo:{slot}"]
+            alt = form[f"alt:{slot}"] if f"alt:{slot}" in form.fields else None
+            wrong = bool(upload.errors or alt and alt.errors)
+            pictures.append({
+                "info": info,
+                "photo": photo,
+                "src": reverse("content-photo", args=[photo.digest]) if photo else website_url(info["current"]),
+                "ratio": f"{ratio[0]} / {ratio[1]}" if ratio else "",
+                "focus_css": f"{photo.focus_x}% {photo.focus_y}%" if photo else "50% 50%",
+                "upload": upload,
+                "focus": form[f"focus:{slot}"] if ratio else None,
+                "alt": alt,
+                "remove": form[f"remove:{slot}"] if photo else None,
+                "wrong": wrong,
+                "open": photo or wrong,
+            })
+        out.append({
+            "title": section["title"], "note": section["note"], "lines": lines, "pictures": pictures,
+            "wrong": any(line["field"].errors for line in lines) or any(p["wrong"] for p in pictures),
+        })
+    return out
+
+
+def _tabs(current):
+    """Every page of the website, with how many of its lines and photos differ from the original."""
+    changed = {row.key for row in SiteText.objects.all() if row.is_changed and row.value.strip()}
+    uploaded = set(SitePhoto.objects.values_list("slot", flat=True))
+    return [
+        {
+            "label": p["label"],
+            "url": reverse("admin:content_page", args=[p["id"]]),
+            "current": p["id"] == current["id"],
+            "changed": sum(f["key"] in changed for f in page_fields(p)) + sum(slot in uploaded for s in p["sections"] for slot in s["images"]),
+        }
+        for p in PAGES
+    ]
 
 
 @admin.register(SiteText)
-class SiteTextAdmin(PublishOnSaveMixin, QuickTabsMixin, admin.ModelAdmin):
-    list_title = "Page text"
-    list_intro = "The words on each page of the website. Pick a page, change the text and press Save. A blank box goes back to the original words."
-    search_placeholder = "Search for a word on the website"
-    list_display = ("where", "value", "state")
-    list_display_links = ("where",)
-    list_editable = ("value",)
-    search_fields = ("label", "value", "key")
-    list_per_page = 100
-    actions = (reset_to_original,)
-    quick_tab_param = "page__exact"
-    quick_tab_all_label = None
-    readonly_fields = ("page", "label", "original")
-    fields = ("page", "label", "value", "original")
+class WebsiteContentAdmin(admin.ModelAdmin):
+    """Not a table: one screen for each page of the website (templates/content/page.html).
 
-    def get_quick_tabs(self, request):
-        counts = dict(SiteText.objects.values_list("page").annotate(n=Count("id")))
-        return [(value, label, counts.get(value, 0)) for value, label in PAGES if counts.get(value)]
-
-    def changelist_view(self, request, extra_context=None):
-        # Open on the first page rather than a 70-row list of everything.
-        if "page__exact" not in request.GET and not request.GET.get("q") and request.method == "GET":
-            params = request.GET.copy()
-            params["page__exact"] = PAGES[0][0]
-            return HttpResponseRedirect(f"{request.path}?{params.urlencode()}")
-        extra = {"extra_tools": self.extra_tools(request)}
-        return super().changelist_view(request, {**(extra_context or {}), **extra})
-
-    def extra_tools(self, request):
-        tools = []
-        if self.has_change_permission(request) and settings.WEBSITE_DEPLOY_HOOK_URL:
-            tools.append({"label": "Update website now", "url": reverse("admin:content_sitetext_publish"), "post": True})
-        if settings.PUBLIC_WEBSITE_URL:
-            tools.append({"label": "Open website", "url": website_url("/"), "external": True})
-        return tools
-
-    def get_changelist_form(self, request, **kwargs):
-        return SiteTextListForm
+    Saving keeps a change here; Publish builds the website with everything that is saved."""
 
     def get_urls(self):
+        view = self.admin_site.admin_view
         return [
-            path("publish/", self.admin_site.admin_view(self.publish_view), name="content_sitetext_publish"),
-            *super().get_urls(),
+            path("", view(self.changelist_view), name="content_sitetext_changelist"),
+            path("publish/", view(self.publish_view), name="content_publish"),
+            path("state/", view(self.state_view), name="content_state"),
+            path("<slug:page_id>/", view(self.page_view), name="content_page"),
         ]
 
-    def publish_view(self, request):
-        if request.method != "POST":
-            return redirect("admin:content_sitetext_changelist")
-        if not self.has_change_permission(request):
-            raise PermissionDenied
-        status = request_rebuild(force=True)
-        if status == OFF:
-            messages.warning(request, "No website deploy hook is set up, so the website cannot be rebuilt from here.")
-        else:
-            messages.success(request, "The website is rebuilding. Changes show in a couple of minutes.")
-        return redirect(request.META.get("HTTP_REFERER") or reverse("admin:content_sitetext_changelist"))
-
     def has_add_permission(self, request):
-        return False  # the rows come from the website's code
+        return False  # the lines come from the website's code
 
     def has_delete_permission(self, request, obj=None):
         return False
 
-    @admin.display(description="Where it shows", ordering="order")
-    def where(self, obj):
-        if not obj.help_text:
-            return format_html('<span class="hv-record-primary">{}</span>', obj.label)
-        return format_html('<span class="hv-record-primary">{}</span><span class="hv-record-secondary">{}</span>',
-                           obj.label, obj.help_text)
+    def changelist_view(self, request, extra_context=None):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        return redirect("admin:content_page", PAGES[0]["id"])
 
-    @admin.display(description="")
-    def state(self, obj):
-        if obj.is_changed:
-            return format_html('<span class="hv-chip hv-chip-approved" title="Original: {}">Edited</span>', obj.default_value)
-        return format_html('<span class="hv-chip hv-chip-muted">Original</span>')
+    def page_view(self, request, page_id):
+        can_change = self.has_change_permission(request)
+        if not self.has_view_permission(request) or request.method == "POST" and not can_change:
+            raise PermissionDenied
+        page = find_page(page_id)
+        if page is None:
+            raise Http404
+        form = ContentForm(page, request.POST or None, request.FILES or None, readonly=not can_change)
+        if request.method == "POST":
+            if form.is_valid():
+                changed = form.save()
+                if changed:
+                    LogEntry.objects.create(
+                        user=request.user, content_type=ContentType.objects.get_for_model(SiteText), action_flag=CHANGE,
+                        object_repr=f"Website content: {page['label']}", change_message=f"Changed {', '.join(changed)}.",
+                    )
+                if "_publish" in request.POST:
+                    return self._publish(request, page_id)
+                if changed:
+                    messages.success(request, "Saved. Press Publish when you want it on the website." if can_publish() else "Saved.")
+                else:
+                    messages.info(request, "Nothing was changed.")
+                # also when nothing changed: Save is how to try again
+                if has_local_website() and not refresh_local():
+                    messages.warning(request, "The website on this computer was not updated. Run npm run content:pull in website/ to see why.")
+                return redirect("admin:content_page", page_id)
+            messages.error(request, "Not saved yet: check the lines marked in red. Photos have to be chosen again.")
+        link = page.get("link")
+        return TemplateResponse(request, "content/page.html", {
+            **self.admin_site.each_context(request),
+            "title": f"Website content: {page['label']}",
+            "opts": self.model._meta,
+            "page": page,
+            "page_link": {"label": link["label"], "url": reverse(link["url"])} if link and request.user.has_perm(link["perm"]) else None,
+            "tabs": _tabs(page),
+            "form": form,
+            "sections": _sections(page, form),
+            "can_change": can_change,
+            "can_publish": can_change and can_publish(),
+            "last_publish": Publish.objects.select_related("user").first(),
+            "page_url": website_url(page["path"]),
+            "local": has_local_website(),
+        })
 
-    @admin.display(description="Original text")
-    def original(self, obj):
-        return obj.default_value
+    @method_decorator(require_POST)
+    def publish_view(self, request):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        page_id = request.POST.get("page", "")
+        return self._publish(request, page_id if find_page(page_id) else PAGES[0]["id"])
 
-    def get_form(self, request, obj=None, **kwargs):
-        form = super().get_form(request, obj, **kwargs)
-        field = form.base_fields["value"]
-        if obj and obj.multiline:
-            field.widget = forms.Textarea(attrs={"rows": 8, "cols": 80})
+    def _publish(self, request, page_id):
+        if not can_publish():
+            messages.warning(request, "Saved, but publishing is not set up on this server yet (WEBSITE_DEPLOY_HOOK_URL).")
+        elif publish(request.user):
+            messages.success(request, "Publishing. The website shows it in a few minutes.")
         else:
-            field.widget = forms.TextInput(attrs={"size": 80})
-        field.help_text = (obj.help_text if obj else "") or "Leave blank to use the original text."
-        return form
+            messages.error(request, "Your changes are saved, but the website's host did not answer. Press Publish again in a minute.")
+        return redirect("admin:content_page", page_id)
+
+    def state_view(self, request):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        response = JsonResponse({"state": website_state()})
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 # --- News ------------------------------------------------------------------------------------
@@ -249,7 +300,6 @@ def hide_posts(modeladmin, request, queryset):
 @admin.register(NewsPost)
 class NewsPostAdmin(PublishOnSaveMixin, QuickTabsMixin, admin.ModelAdmin):
     form = NewsPostForm
-    shows_live = True
     list_title = "News & stories"
     add_title = "Write a post"
     list_intro = "Posts on the website's News page: a new dish, an event, an offer or press coverage."
@@ -364,7 +414,6 @@ class LoyaltyProgramAdmin(PublishOnSaveMixin, admin.ModelAdmin):
     """One programme, so the list jumps straight to its form."""
 
     form = LoyaltyForm
-    shows_live = True
     inlines = (MilestoneInline,)
     readonly_fields = ("card_preview", "updated_at")
     fieldsets = (

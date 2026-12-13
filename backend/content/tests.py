@@ -1,8 +1,15 @@
 import io
-from datetime import timedelta
+import json
+import tempfile
+from datetime import datetime, timedelta
 from decimal import Decimal
+from importlib import import_module
+from pathlib import Path
 from unittest import mock
 
+import requests
+from django.apps import apps
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -12,9 +19,15 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from .defaults import TEXTS
-from .models import LoyaltyMilestone, LoyaltyProgram, NewsPost, SiteText
-from .publish import OFF, SENT, SOON, request_rebuild
+from orders.views import check_pickup
+
+from .forms import DAYS, ContentForm
+from .models import LoyaltyMilestone, LoyaltyProgram, NewsPost, Publish, SitePhoto, SiteText
+from .pages import HOURS_KEY, IMAGES, PAGES, fields, page, page_fields
+from .publish import OFF, SENT, SOON, has_local_website, refresh_local, request_rebuild
+from .text import content_version, opening_hours
+
+HOOK = "https://hooks.example.test/secret-hook"
 
 
 def _png(size=(2400, 1200)):
@@ -25,11 +38,26 @@ def _png(size=(2400, 1200)):
 
 class DefaultsTests(TestCase):
     def test_every_default_is_seeded_once(self):
-        self.assertEqual(SiteText.objects.count(), len(TEXTS))
-        self.assertEqual(len({key for _, key, *_ in TEXTS}), len(TEXTS))
+        keys = [field["key"] for p in PAGES for field in page_fields(p)]
+        self.assertEqual(len(set(keys)), len(keys))
+        self.assertEqual(SiteText.objects.count(), len(keys))
         row = SiteText.objects.get(key="book.title")
         self.assertEqual(row.value, "Keep a seat for you.")
         self.assertFalse(row.is_changed)
+        self.assertEqual(content_version(), "")
+
+    def test_every_photo_place_is_on_one_page(self):
+        self.assertEqual(sorted(slot for p in PAGES for part in p["sections"] for slot in part["images"]), sorted(IMAGES))
+
+    def test_the_website_starts_with_the_same_words(self):
+        website = Path(__file__).resolve().parents[2] / "website"
+        if not website.exists():
+            self.skipTest("the website is not beside the backend here")
+        source = "".join((website / "src" / "data" / name).read_text(encoding="utf-8") for name in ("content.ts", "business.ts")).replace("\\'", "'")
+        for key, field in fields().items():
+            if key != HOURS_KEY:
+                with self.subTest(key):
+                    self.assertIn(field["default"], source)
 
     def test_sync_keeps_edits(self):
         from .apps import sync_defaults
@@ -108,7 +136,6 @@ class AdminTests(TestCase):
 
     def test_screens_open(self):
         for url in (
-            reverse("admin:content_sitetext_changelist") + "?page__exact=about",
             reverse("admin:content_newspost_changelist"),
             reverse("admin:content_newspost_add"),
         ):
@@ -117,11 +144,6 @@ class AdminTests(TestCase):
         response = self.client.get(reverse("admin:content_loyaltyprogram_changelist"))
         self.assertRedirects(response, reverse("admin:content_loyaltyprogram_change", args=[program.pk]))
         self.assertContains(self.client.get(response["Location"]), "hv-stampcard")
-
-    def test_page_text_opens_on_the_first_page(self):
-        response = self.client.get(reverse("admin:content_sitetext_changelist"))
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("page__exact=home", response["Location"])
 
     def test_upload_is_resized_to_webp(self):
         response = self.client.post(reverse("admin:content_newspost_add"), {
@@ -183,3 +205,248 @@ class RebuildTests(TestCase):
 
             time.sleep(0.01)
         self.assertEqual(post.call_count, 2)
+
+
+def picture(size=(900, 700), mode="RGB", kind="JPEG", colour=(120, 40, 40), name="photo.jpg", **options):
+    out = io.BytesIO()
+    Image.new(mode, size, colour).save(out, kind, **options)
+    return SimpleUploadedFile(name, out.getvalue())
+
+
+def posted(page_id, **changes):
+    """Every field of the page as the browser sends it back, with some changed."""
+    form = ContentForm(page(page_id))
+    data = {}
+    for name in form.fields:
+        value = form[name].value()
+        if name == HOURS_KEY:
+            for n, row in enumerate(form.fields[name].prepare_value(value)):
+                data.update({f"{name}-{n}-{part}": row[part] for part in row if row[part]})
+        elif value not in (None, False):
+            data[name] = value
+    return {**data, **changes}
+
+
+class ContentCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = User.objects.create_superuser("owner", "owner@example.com", "pw-for-tests-only")
+
+    def setUp(self):
+        self.client.force_login(self.owner)
+
+    def save(self, page_id, files=None, **changes):
+        return self.client.post(reverse("admin:content_page", args=[page_id]), {**posted(page_id, **changes), **(files or {})})
+
+    def changed(self):
+        return {row.key: row.value for row in SiteText.objects.all() if row.is_changed}
+
+
+class WebsiteContentTests(ContentCase):
+    def test_every_page_opens_and_saving_it_untouched_changes_nothing(self):
+        self.assertRedirects(self.client.get(reverse("admin:content_sitetext_changelist")), reverse("admin:content_page", args=["venue"]))
+        for p in PAGES:
+            with self.subTest(p["id"]):
+                url = reverse("admin:content_page", args=[p["id"]])
+                self.assertEqual(self.client.get(url).status_code, 200)
+                self.assertRedirects(self.save(p["id"]), url)
+        self.assertEqual(self.changed(), {})
+        self.assertEqual(content_version(), "")
+        self.assertEqual(self.client.get(reverse("admin:content_page", args=["nowhere"])).status_code, 404)
+
+    def test_a_changed_line_reaches_the_api_and_an_empty_one_goes_back(self):
+        self.save("book", **{"book.title": "Save  me a seat."})
+        data = self.client.get(reverse("content-all")).json()
+        self.assertEqual(data["text"]["book.title"], "Save me a seat.")
+        self.assertTrue(data["version"])
+        self.assertIn("Book", LogEntry.objects.get().object_repr)
+        self.save("book", **{"book.title": ""})
+        self.assertEqual(self.changed(), {})
+
+    def test_wrong_lines_are_refused_and_kept_on_screen(self):
+        for page_id, key, bad in (
+            ("venue", "venue.phone", "call us"), ("venue", "venue.tiktok", "our page"), ("venue", "venue.instagram_handle", "lumi lane"),
+            ("home", "home.coffee.line1", "A line much too long to fit beside the dish"),
+        ):
+            with self.subTest(key):
+                self.assertContains(self.save(page_id, **{key: bad}), bad)
+        self.assertEqual(self.changed(), {})
+
+
+class HoursTests(ContentCase):
+    def hours(self, **days):
+        """The days given as "07:30-16:00"; the others closed."""
+        data = {k: v for k, v in posted("venue").items() if not k.startswith(HOURS_KEY)}
+        for n, day in enumerate(DAYS):
+            opens, _, closes = days.get(day[:3], "-").partition("-")
+            data.update({f"{HOURS_KEY}-{n}-open": opens, f"{HOURS_KEY}-{n}-close": closes})
+            if day[:3] not in days:
+                data[f"{HOURS_KEY}-{n}-closed"] = "on"
+        return self.client.post(reverse("admin:content_page", args=["venue"]), data)
+
+    def test_hours_reach_the_website_and_pickup_orders(self):
+        self.assertEqual([(len(row["days"]), row["opens"], row["closes"]) for row in opening_hours()], [(6, "07:00", "16:00"), (1, "08:00", "16:00")])
+        self.assertEqual(self.hours(**dict.fromkeys(("Tue", "Wed", "Thu", "Fri"), "06:30-17:00"), Sun="08:00-12:15").status_code, 302)
+        self.assertEqual(self.client.get(reverse("content-all")).json()["hours"], [
+            {"days": ["Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "06:30", "closes": "17:00"},
+            {"days": ["Sunday"], "opens": "08:00", "closes": "12:15"},
+        ])
+        now = timezone.make_aware(datetime(2026, 11, 29, 6))  # a Sunday
+        with mock.patch("orders.views.timezone.now", return_value=now):
+            self.assertIsNone(check_pickup("2026-11-29T12:00")[1])
+            self.assertIn("between 08:00 and 12:00", check_pickup("2026-11-29T12:15")[1])
+            self.assertIn("closed that day", check_pickup("2026-11-30T10:00")[1])
+            self.assertIsNone(check_pickup("2026-12-01T06:30")[1])
+
+    def test_wrong_hours_are_refused(self):
+        for days, problem in (({"Mon": "17:00-07:00"}, "after opening time"), ({"Mon": "07:00-"}, "fill in both times"), ({}, "At least one day")):
+            with self.subTest(problem):
+                self.assertContains(self.hours(**days), problem)
+        self.assertEqual(self.changed(), {})
+
+    def test_edited_hours_from_before_are_carried_over(self):
+        SiteText.objects.filter(key=HOURS_KEY).delete()
+        for key, value, default in (
+            ("venue.hours1.label", "Monday to Friday", "Monday to Saturday"), ("venue.hours1.time", "7:00am to 4:00pm", "7:00am to 4:00pm"),
+            ("venue.hours2.label", "Saturday", "Sunday"), ("venue.hours2.time", "8am to 2:30pm", "8:00am to 4:00pm"),
+        ):
+            SiteText.objects.create(page="venue", key=key, label=key, value=value, default_value=default)
+        import_module("content.migrations.0003_website_content").join_opening_hours(apps, None)
+        self.assertEqual(json.loads(SiteText.objects.get(key=HOURS_KEY).value), [
+            {"days": "Monday – Friday", "open": "7:00am", "close": "4:00pm"}, {"days": "Saturday", "open": "8:00am", "close": "2:30pm"},
+        ])
+
+
+class PhotoTests(ContentCase):
+    def test_a_photo_is_cleaned_and_served(self):
+        exif = Image.Exif()
+        exif[0x0112] = 6  # lying on its side
+        exif[0x010F] = "PhoneMaker"
+        response = self.save("visit", files={"photo:storefront": picture((3000, 2000), exif=exif)}, **{"alt:storefront": "The counter", "focus:storefront": "50,0"})
+        self.assertEqual(response.status_code, 302)
+        entry = self.client.get(reverse("content-all")).json()["images"]["storefront"]
+        self.assertEqual((entry["alt"], entry["focus"]), ("The counter", [0.5, 0.0]))
+        self.client.logout()
+        served = self.client.get(entry["url"])
+        self.assertEqual(served["Content-Type"], "image/jpeg")
+        self.assertIn("immutable", served["Cache-Control"])
+        image = Image.open(io.BytesIO(served.content))
+        self.assertEqual(image.size, (1600, 2400))
+        self.assertFalse(image.getexif())
+
+    def test_bad_photos_are_refused(self):
+        self.assertContains(self.save("visit", files={"photo:storefront": picture()}), "Say in a few words")
+        for upload in (picture((300, 300)), SimpleUploadedFile("x.jpg", b"not a picture"), SimpleUploadedFile("x.svg", b"<svg xmlns='http://www.w3.org/2000/svg'/>")):
+            with self.subTest(upload.name):
+                self.assertEqual(self.save("visit", files={"photo:storefront": upload}, **{"alt:storefront": "x"}).status_code, 200)
+        self.assertFalse(SitePhoto.objects.exists())
+
+    def test_a_dish_needs_a_transparent_background(self):
+        self.assertContains(self.save("home", files={"photo:coffee": picture(kind="PNG", name="a.png")}, **{"alt:coffee": "x"}), "transparent background")
+        clear = self.save("home", files={"photo:coffee": picture(mode="RGBA", colour=(0, 0, 0, 0), kind="PNG", name="a.png")}, **{"alt:coffee": "x"})
+        self.assertEqual(clear.status_code, 302)
+        self.assertEqual(SitePhoto.objects.get().content_type, "image/webp")
+
+    def test_focus_changes_the_version_and_remove_goes_back(self):
+        self.save("visit", files={"photo:storefront": picture()}, **{"alt:storefront": "x"})
+        before = content_version()
+        self.save("visit", **{"focus:storefront": "0,50"})
+        self.assertNotEqual(content_version(), before)
+        self.save("visit", **{"remove:storefront": "on"})
+        self.assertFalse(SitePhoto.objects.exists())
+
+
+class AccessTests(ContentCase):
+    def test_roles(self):
+        home, state = reverse("admin:content_page", args=["home"]), reverse("admin:content_state")
+        for role, opens, saves in (("Menu editor", 200, 302), ("View only", 200, 403), (None, 403, 403)):
+            staff = User.objects.create_user(f"staff-{role}", "s@example.com", "pw-for-tests-only", is_staff=True)
+            if role:
+                staff.groups.add(Group.objects.get(name=role))
+            self.client.force_login(staff)
+            with self.subTest(role), mock.patch("content.admin.website_state", return_value="live"):
+                response = self.client.get(home)
+                self.assertEqual(response.status_code, opens)
+                self.assertEqual(self.client.get(state).status_code, opens)
+                self.assertEqual(self.save("home", **{"home.eyebrow": "Fresh"}).status_code, saves)
+                self.assertEqual(self.client.post(reverse("admin:content_publish")).status_code, saves)
+                if role == "View only":
+                    self.assertNotContains(response, "Change photo")
+                    self.assertNotContains(response, 'name="_save"')
+
+    def test_visitors_are_sent_to_sign_in(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("admin:content_page", args=["home"])).status_code, 302)
+        self.assertEqual(self.client.post(reverse("content-all")).status_code, 405)
+
+
+@override_settings(WEBSITE_DEPLOY_HOOK_URL=HOOK, PUBLIC_WEBSITE_URL="https://site.example.test")
+class PublishTests(ContentCase):
+    def state(self, online):
+        answer = mock.Mock(ok=online is not None, json=lambda: {"version": online})
+        with mock.patch("content.publish.requests.get", return_value=answer):
+            return self.client.get(reverse("admin:content_state")).json()["state"]
+
+    def test_saving_waits_for_publish_and_the_state_follows(self):
+        self.assertEqual(self.state(""), "live")
+        with mock.patch("content.publish.requests.post", return_value=mock.Mock(ok=True)) as post:
+            self.save("home", **{"home.eyebrow": "Fresh"})
+            post.assert_not_called()
+            self.assertEqual(self.state(""), "waiting")
+            self.save("home", _publish="1")
+        self.assertEqual(post.call_args.args, (HOOK,))
+        self.assertEqual(self.state(""), "building")
+        self.assertEqual(self.state(content_version()), "live")
+
+    def test_a_failed_publish_says_so_and_keeps_the_hook_secret(self):
+        with mock.patch("content.publish.requests.post", side_effect=requests.ConnectionError(HOOK)), self.assertLogs("content.publish", "ERROR") as logs:
+            response = self.client.post(reverse("admin:content_publish"), {"page": "home"}, follow=True)
+        self.assertContains(response, "did not answer")
+        self.assertNotContains(response, "secret-hook")
+        self.assertNotIn("secret-hook", "".join(logs.output))
+        self.assertFalse(Publish.objects.get().ok)
+
+
+@override_settings(DEBUG=True, WEBSITE_DEPLOY_HOOK_URL="")
+class LocalWebsiteTests(ContentCase):
+    """On a developer's computer, saving runs website/scripts/fetch-content.mjs."""
+
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.website = Path(folder.name)
+        (self.website / "node_modules").mkdir()
+        (self.website / "public").mkdir()
+        for name, value in (("WEBSITE_DIR", self.website), ("shutil.which", lambda _: "node")):
+            patch = mock.patch(f"content.publish.{name}", value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def pull(self, *args, **kwargs):
+        (self.website / "public/content-version.json").write_text(json.dumps({"version": content_version()}))
+
+    def test_saving_updates_the_website_beside_it(self):
+        with mock.patch("content.publish.subprocess.run", side_effect=self.pull) as run:
+            response = self.client.post(reverse("admin:content_page", args=["venue"]), posted("venue", **{"venue.phone": "0400 000 000"}), follow=True)
+        self.assertEqual(run.call_args.kwargs["cwd"], self.website)
+        self.assertContains(response, "Saved.")
+        self.assertNotContains(response, "was not updated")
+
+    def test_a_pull_that_kept_the_old_copy_is_reported(self):
+        self.pull()
+        with mock.patch("content.publish.subprocess.run"):
+            response = self.client.post(reverse("admin:content_page", args=["venue"]), posted("venue", **{"venue.phone": "0400 000 000"}), follow=True)
+        self.assertContains(response, "Saved.")
+        self.assertContains(response, "was not updated")
+
+    def test_a_failing_script_does_not_break_saving(self):
+        with mock.patch("content.publish.subprocess.run", side_effect=OSError("no")), self.assertLogs("content.publish", "ERROR"):
+            self.assertFalse(refresh_local())
+
+    def test_only_in_development_and_without_publish(self):
+        self.assertTrue(has_local_website())
+        with override_settings(DEBUG=False):
+            self.assertFalse(has_local_website())
+        with override_settings(WEBSITE_DEPLOY_HOOK_URL=HOOK):
+            self.assertFalse(has_local_website())

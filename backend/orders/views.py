@@ -2,7 +2,7 @@
 
 import json
 import logging
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from django.conf import settings
@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from accounts.api import api_view, client_ip, error, read_json, text, too_many
 from accounts.models import customer_from_request
+from content.text import opening_week
 from menu.models import MenuItem, MenuSection, PriceOption
 
 from .models import Order, OrderLine
@@ -25,8 +26,7 @@ MAX_LINES = 30
 MAX_QUANTITY = 20
 LEAD_MINUTES = 20
 MAX_DAYS_AHEAD = 14
-# Pickup hours (Adelaide time): Monday–Saturday 7:00–16:00, Sunday 8:00–16:00; last pickup 15 minutes before close.
-OPEN = {day: (time(7), time(16)) for day in range(6)} | {6: (time(8), time(16))}
+# Pickup follows the opening hours in Website content; the last one is 15 minutes before close.
 LAST_PICKUP_BEFORE_CLOSE = timedelta(minutes=15)
 
 
@@ -82,7 +82,10 @@ def check_pickup(value):
         return None, f"Choose a time at least {LEAD_MINUTES} minutes from now."
     if pickup > now + timedelta(days=MAX_DAYS_AHEAD):
         return None, f"Orders can be placed up to {MAX_DAYS_AHEAD} days ahead."
-    opens, closes = OPEN[naive.weekday()]
+    hours = opening_week()[naive.weekday()]
+    if hours is None:
+        return None, "We are closed that day. Choose another one."
+    opens, closes = hours
     last = (datetime.combine(naive.date(), closes) - LAST_PICKUP_BEFORE_CLOSE).time()
     if not opens <= naive.time() <= last:
         return None, f"Pickup is between {opens:%H:%M} and {last:%H:%M} that day."

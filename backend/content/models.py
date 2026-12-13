@@ -1,12 +1,11 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
-
-from .defaults import PAGES
 
 MONEY = {"max_digits": 8, "decimal_places": 2, "validators": [MinValueValidator(Decimal("0"))]}
 
@@ -19,9 +18,9 @@ def money(value):
 
 
 class SiteText(models.Model):
-    """One piece of wording on the website. Rows are defined in content/defaults.py."""
+    """One line of the website, with its original. Which lines there are is set in content/pages.py."""
 
-    page = models.CharField("Page", max_length=20, choices=PAGES)
+    page = models.CharField("Page", max_length=20)
     key = models.CharField("Code", max_length=60, unique=True, editable=False)
     label = models.CharField("Where it shows", max_length=120, editable=False)
     value = models.TextField("Text", blank=True)
@@ -33,15 +32,52 @@ class SiteText(models.Model):
 
     class Meta:
         ordering = ("order", "id")
-        verbose_name = "Page text"
-        verbose_name_plural = "Page text"
+        verbose_name = "Website content"
+        verbose_name_plural = "Website content"
 
     def __str__(self):
-        return f"{self.get_page_display()} · {self.label}"
+        return f"{self.page} · {self.label}"
 
     @property
     def is_changed(self):
         return self.value.strip() != self.default_value.strip()
+
+
+class SitePhoto(models.Model):
+    """A photo uploaded for a place on the website (`slot`, from content/pages.py), kept in the database: the
+    disk on Render's free plan is wiped on every deploy. The website's build downloads it and prepares the
+    sizes it shows, so visitors never load it from here. Without a row the website shows its own photo."""
+
+    slot = models.CharField(max_length=60, unique=True)
+    data = models.BinaryField()
+    content_type = models.CharField(max_length=20)
+    digest = models.CharField(max_length=64, db_index=True)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    # which part stays in view when the photo is cropped to its place, in % from the left and the top
+    focus_x = models.PositiveSmallIntegerField(default=50)
+    focus_y = models.PositiveSmallIntegerField(default=50)
+    alt = models.CharField("Description", max_length=160, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("slot",)
+
+    def __str__(self):
+        return self.slot
+
+
+class Publish(models.Model):
+    """Each press of Publish: which version of the content, by whom, and whether the website's host took it."""
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    version = models.CharField(max_length=16, blank=True)
+    ok = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("-created_at", "-id")
+        verbose_name_plural = "publishes"
 
 
 class NewsPost(models.Model):

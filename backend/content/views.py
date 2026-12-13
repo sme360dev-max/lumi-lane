@@ -1,4 +1,4 @@
-"""Public website content as JSON: page text, news posts and the loyalty programme."""
+"""Public website content as JSON: words, opening hours, photos, news posts and the loyalty programme."""
 
 from django.db.models import Max
 from django.http import Http404, HttpResponse, JsonResponse
@@ -7,7 +7,8 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.http import require_GET
 
-from .models import LoyaltyProgram, NewsPost, SiteText, money
+from .models import LoyaltyProgram, NewsPost, SitePhoto, SiteText, money
+from .text import content_version, opening_hours, site_photos, site_text
 
 NEWS_LIMIT = 50
 
@@ -15,10 +16,6 @@ NEWS_LIMIT = 50
 def paragraphs(text):
     """Blocks separated by an empty line, with single line breaks kept inside a block."""
     return [p.strip() for p in text.replace("\r\n", "\n").split("\n\n") if p.strip()]
-
-
-def site_text():
-    return {key: value for key, value in SiteText.objects.values_list("key", "value") if value.strip()}
 
 
 def news_posts(request):
@@ -74,7 +71,7 @@ def loyalty():
 
 
 def last_updated():
-    stamps = [m.objects.aggregate(m=Max("updated_at"))["m"] for m in (SiteText, NewsPost, LoyaltyProgram)]
+    stamps = [m.objects.aggregate(m=Max("updated_at"))["m"] for m in (SiteText, SitePhoto, NewsPost, LoyaltyProgram)]
     stamps = [s for s in stamps if s]
     return max(stamps).isoformat() if stamps else None
 
@@ -89,7 +86,10 @@ def _json(data):
 def content_all(request):
     """Everything the website build needs in one call (scripts/fetch-content.mjs)."""
     return _json({
+        "version": content_version(),
         "text": site_text(),
+        "hours": opening_hours(),
+        "images": site_photos(),
         "news": news_posts(request),
         "loyalty": loyalty(),
         "updatedAt": last_updated(),
@@ -113,4 +113,16 @@ def news_cover(request, slug):
         raise Http404
     response = HttpResponse(bytes(post.cover), content_type="image/webp")
     response["Cache-Control"] = "public, max-age=604800, immutable" if request.GET.get("v") else "public, max-age=300"
+    return response
+
+
+@require_GET
+def content_photo(request, digest):
+    """An uploaded photo, for the website's build and the admin. Its address changes with the picture."""
+    photo = SitePhoto.objects.filter(digest=digest).first()
+    if photo is None:
+        raise Http404
+    response = HttpResponse(bytes(photo.data), content_type=photo.content_type)
+    response["Cache-Control"] = "public, max-age=31536000, immutable"
+    response["X-Content-Type-Options"] = "nosniff"
     return response

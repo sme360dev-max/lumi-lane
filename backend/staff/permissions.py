@@ -30,7 +30,7 @@ AREAS = (
         ("accounts", "customer", "Customer accounts", "Guests' website logins: look up, block or sign out."),
     )),
     ("Website", (
-        ("content", "sitetext", "Page text", "Headlines, intros and venue details shown on the website."),
+        ("content", "sitetext", "Website content", "The words, photos, opening hours and contact details on the website."),
         ("content", "newspost", "News & stories", "Posts on the News page: new dishes, events, offers, press."),
         ("content", "loyaltyprogram", "Loyalty programme", "How many stamps fill a card and what the reward is."),
         ("content", "loyaltymilestone", "Loyalty bonus rewards", "Smaller treats part-way along the stamp card."),
